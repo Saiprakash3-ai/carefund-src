@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Care Fund — data-driven fundraising for rescue pets</title>
+<style>
+  :root { --bg:#faf7f2; --card:#fff; --ink:#2b2622; --muted:#6f6760; --line:#e8e1d8; --accent:#c2562d; --accent-soft:#f6e3da; --good:#2f7d5b; --warn:#b7791f; --r:12px; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:20px 24px 0; max-width:1120px; margin:0 auto; }
+  header h1 { margin:0; font-size:24px; letter-spacing:-.01em; } header h1 span { color:var(--accent); }
+  header p { margin:4px 0 0; color:var(--muted); }
+  nav { display:flex; gap:4px; max-width:1120px; margin:16px auto 0; padding:0 24px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  nav button { border:0; background:none; padding:10px 14px; font:inherit; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; }
+  nav button[aria-selected=true] { color:var(--ink); border-color:var(--accent); font-weight:600; }
+  main { max-width:1120px; margin:0 auto; padding:20px 24px 60px; }
+  section[hidden] { display:none; }
+  .grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap:20px; }
+  @media (max-width:860px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:18px; }
+  .card h2 { margin:0 0 12px; font-size:17px; } .card h3 { margin:16px 0 8px; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  form .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 3px; }
+  input, select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
+  textarea { min-height:110px; resize:vertical; }
+  .btn { display:inline-block; border:0; border-radius:8px; padding:9px 14px; font:inherit; font-weight:600; cursor:pointer; background:var(--accent); color:#fff; }
+  .btn.ghost { background:var(--accent-soft); color:var(--accent); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+  .big { font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1.1; }
+  .sub { color:var(--muted); font-size:13px; }
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .kpi { background:var(--bg); border-radius:10px; padding:12px; } .kpi .big { font-size:24px; }
+  .bars { display:grid; grid-template-columns:120px 1fr 44px; gap:6px 10px; align-items:center; font-size:13px; }
+  .bar { height:12px; background:var(--line); border-radius:6px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--accent); border-radius:6px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.click:hover { background:var(--bg); cursor:pointer; }
+  .fix { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px dashed var(--line); }
+  .fix b { color:var(--good); white-space:nowrap; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; background:var(--accent-soft); color:var(--accent); }
+  .pill.ok { background:#e2f1ea; color:var(--good); } .pill.mid { background:#fbf0d9; color:var(--warn); }
+  .note { font-size:12px; color:var(--muted); margin-top:10px; }
+  .sandbox { background:#fff8e6; border:1px dashed var(--warn); color:#7a5512; padding:8px 10px; border-radius:8px; font-size:13px; }
+  .sponsor { max-width:560px; margin:0 auto; }
+  .sponsor .hero { background:linear-gradient(135deg,#f6e3da,#fdf3e7); border-radius:var(--r); padding:22px; }
+  .progress { height:14px; background:#fff; border-radius:8px; overflow:hidden; border:1px solid var(--line); } .progress i { display:block; height:100%; background:var(--good); }
+  .tiers { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0; }
+  .tiers button { border:1px solid var(--line); background:#fff; border-radius:10px; padding:10px; cursor:pointer; font:inherit; text-align:left; }
+  .tiers button[aria-pressed=true] { border-color:var(--accent); background:var(--accent-soft); }
+  .tiers b { display:block; font-size:18px; }
+  .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+  dialog { border:0; border-radius:var(--r); padding:22px; max-width:420px; width:92%; } dialog::backdrop { background:rgba(0,0,0,.35); }
+  .muted { color:var(--muted); } .right { text-align:right; } .mt { margin-top:12px; }
+  code { background:var(--bg); padding:1px 5px; border-radius:4px; }
+  .photo-drop { display:flex; gap:10px; align-items:center; padding:10px; border:1px dashed var(--line); border-radius:10px; }
+  .photo-drop.drag { border-color:var(--accent); background:var(--accent-soft); }
+  .photo-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
+  .photo-grid figure { margin:0; position:relative; border-radius:10px; overflow:hidden; border:2px solid transparent; cursor:pointer; background:var(--bg); }
+  .photo-grid figure.cover { border-color:var(--good); }
+  .photo-grid img { display:block; width:100%; aspect-ratio:1; object-fit:cover; }
+  .photo-grid figcaption { position:absolute; left:0; right:0; bottom:0; padding:4px 6px; font-size:11px; color:#fff; background:linear-gradient(transparent,rgba(0,0,0,.7)); }
+  .photo-grid .rm { position:absolute; top:4px; right:4px; border:0; border-radius:99px; width:22px; height:22px; background:rgba(0,0,0,.55); color:#fff; cursor:pointer; line-height:1; }
+  .photo-grid .busy { display:flex; align-items:center; justify-content:center; aspect-ratio:1; font-size:12px; color:var(--muted); }
+  .sponsor .pic { width:112px; height:112px; border-radius:12px; object-fit:cover; float:right; margin:0 0 8px 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Care<span>Fund</span></h1>
+  <p>Predict how long a rescue pet will wait, turn that into an honest fundraising goal, and share a sponsor page — all in your browser.</p>
+</header>
+<nav role="tablist">
+  <button role="tab" data-tab="planner" aria-selected="true">Pet planner</button>
+  <button role="tab" data-tab="shelter" aria-selected="false">Shelter triage</button>
+  <button role="tab" data-tab="sponsor" aria-selected="false">Sponsor page</button>
+  <button role="tab" data-tab="about" aria-selected="false">How it works</button>
+</nav>
+<main>
+  <!-- PLANNER -->
+  <section id="tab-planner">
+    <div class="grid">
+      <form class="card" id="petForm" autocomplete="off">
+        <h2>Pet profile</h2>
+        <div class="chips" id="examples"></div>
+        <div class="row">
+          <div><label>Species</label><select name="Type"><option value="1">Dog</option><option value="2">Cat</option></select></div>
+          <div><label>Name</label><input name="Name" maxlength="60" placeholder="e.g. Bella"></div>
+        </div>
+        <div class="row">
+          <div><label>Age (months)</label><input name="Age" type="number" min="0" max="240" value="3"></div>
+          <div><label>Number of pets in listing</label><input name="Quantity" type="number" min="1" max="20" value="1"></div>
+        </div>
+        <div class="row">
+          <div><label>Primary breed</label><select name="Breed1"></select></div>
+          <div><label>Gender</label><select name="Gender"><option value="1">Male</option><option value="2">Female</option><option value="3">Mixed (group)</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Main colour</label><select name="Color1"></select></div>
+          <div><label>Second colour</label><select name="Color2"></select></div>
+        </div>
+        <div class="row">
+          <div><label>Size when grown</label><select name="MaturitySize"><option value="1">Small</option><option value="2" selected>Medium</option><option value="3">Large</option><option value="4">Extra large</option></select></div>
+          <div><label>Fur length</label><select name="FurLength"><option value="1">Short</option><option value="2">Medium</option><option value="3">Long</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Vaccinated</label><select name="Vaccinated"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
+          <div><label>Dewormed</label><select name="Dewormed"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Spayed / neutered</label><select name="Sterilized"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
+          <div><label>Health</label><select name="Health"><option value="1">Healthy</option><option value="2">Minor injury</option><option value="3">Serious injury</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Adoption fee (RM)</label><input name="Fee" type="number" min="0" max="3000" value="0"></div>
+          <div><label>State</label><select name="State"></select></div>
+        </div>
+        <div class="row">
+          <div><label>Photos in listing</label><input name="PhotoAmt" type="number" min="0" max="30" value="2"></div>
+          <div><label>Videos in listing</label><input name="VideoAmt" type="number" min="0" max="8" value="0"></div>
+        </div>
+        <h3>Photos (optional, analysed on your device)</h3>
+        <div id="photoDrop" class="photo-drop">
+          <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
+          <button type="button" class="btn ghost" id="photoPick">Add photos</button>
+          <span class="sub" id="photoStatus">Add up to 6. CareFund scores each photo's appeal and picks the best cover.</span>
+        </div>
+        <div id="photoGrid" class="photo-grid"></div>
+        <label>Description</label>
+        <textarea name="Description" maxlength="6000" placeholder="Personality, history, what kind of home suits them..."></textarea>
+        <h3>Care cost assumptions (edit for your shelter)</h3>
+        <div class="row">
+          <div><label>Daily care cost per pet (RM)</label><input name="daily" type="number" min="0" step="0.5" value="9"></div>
+          <div><label>Days assumed if not adopted by day 100</label><input name="longDays" type="number" min="100" max="730" value="150"></div>
+        </div>
+        <div class="row">
+          <div><label>Vaccination (RM)</label><input name="cVacc" type="number" min="0" value="90"></div>
+          <div><label>Deworming (RM)</label><input name="cDeworm" type="number" min="0" value="20"></div>
+        </div>
+        <div class="row">
+          <div><label>Spay / neuter (RM)</label><input name="cSter" type="number" min="0" value="200"></div>
+          <div><label>Injury vet care (RM)</label><input name="cInjury" type="number" min="0" value="300"></div>
+        </div>
+      </form>
+
+      <div>
+        <div class="card" id="result" aria-live="polite"></div>
+        <div class="card mt">
+          <h2>What would shorten the wait?</h2>
+          <div id="fixes"></div>
+          <p class="note">Each line re-runs the model with one change. These are patterns the model learned from 14,993 past listings, not guarantees: a better photo set predicts a shorter stay, but it can't promise one.</p>
+        </div>
+        <div class="card mt">
+          <h2>Share a sponsor page</h2>
+          <p class="sub">The page is encoded in the link itself, so nothing is uploaded and there's no server to pay for.</p>
+          <label>Your donation link (FPX/Billplz/ToyyibPay/Stripe/PayPal). Leave empty for sandbox mode.</label>
+          <input id="payLink" type="url" placeholder="https://...">
+          <div class="mt"><button class="btn" id="makeSponsor" type="button">Open sponsor page</button> <button class="btn ghost" id="copySponsor" type="button">Copy link</button> <span id="copied" class="sub"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHELTER -->
+  <section id="tab-shelter" hidden>
+    <div class="card">
+      <h2>Which pets need fundraising first?</h2>
+      <p class="sub">Load your listings as CSV (PetFinder starter-data columns: Type, Name, Age, Breed1, Breed2, Gender, Color1–3, MaturitySize, FurLength, Vaccinated, Dewormed, Sterilized, Health, Quantity, Fee, State, PhotoAmt, VideoAmt, Description). Everything is scored on your device.</p>
+      <div class="chips"><button class="btn" id="demoShelter" type="button">Load demo shelter (150 pets)</button>
+        <label class="btn ghost" style="margin:0;color:var(--accent)">Upload CSV<input type="file" id="csvFile" accept=".csv,text/csv" hidden></label>
+        <button class="btn ghost" id="exportCsv" type="button" disabled>Download ranked CSV</button></div>
+      <div id="shelterSummary" class="kpis mt"></div>
+      <div style="overflow:auto" class="mt"><table id="shelterTable"></table></div>
+      <p class="note">Demo pets are from the public PetFinder.my Adoption Prediction test set (starter data). Daily-cost assumptions come from the Pet planner tab.</p>
+    </div>
+  </section>
+
+  <!-- SPONSOR -->
+  <section id="tab-sponsor" hidden>
+    <div class="sponsor" id="sponsorView"></div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="tab-about" hidden>
+    <div class="grid">
+      <div class="card">
+        <h2>How the model works</h2>
+        <p>A LightGBM model trained on <b>14,993</b> PetFinder.my listings predicts how long a pet is likely to wait, in five bands: same day, 1–7 days, 8–30 days, 31–90 days, or not adopted after 100 days. Its inputs are the listing fields above, a text score from a TF-IDF ridge model on the description, and two scores from the cover photo.</p>
+        <p><b>Photos</b> are read on your device by an EfficientNet-B0 network (8 MB, downloaded only when you add a photo). One score is learned from adoption outcomes. The other, <b>photo appeal</b>, is learned from 9,912 Pawpularity photos rated by page views, and it's how CareFund picks your best cover photo. The model was also trained with photos hidden, so the forecast still works if you don't add one.</p>
+        <p>The predicted probabilities become <b>expected days in care</b>. Multiplying that by your daily care cost, and adding any vet work still outstanding, gives the fundraising goal.</p>
+        <p>Validation uses 5-fold cross-validation grouped by rescuer, so no rescuer's listings are in both the training and validation folds.</p>
+        <div id="metrics"></div>
+      </div>
+      <div class="card">
+        <h2>Safeguards &amp; costs</h2>
+        <ul>
+          <li><b>Running cost:</b> it's a static site. Donors load about 0.2 MB, and rescuers who add photos also load the 8 MB photo model once, after which it's cached. There's no backend and no API calls, so it can be hosted for free on GitHub Pages or Cloudflare Pages.</li>
+          <li><b>Money flow:</b> donations go straight to the rescuer's own payment link. CareFund never holds funds.</li>
+          <li><b>Abuse checks in the sponsor flow:</b> a hidden honeypot field, a minimum time on the page, a per-browser rate limit and amount bounds. In production, the payment provider's own fraud checks and receipts are the source of truth.</li>
+          <li><b>Privacy:</b> no tracking and no accounts. Pet data stays in the browser, or in the share link if you choose to share it.</li>
+        </ul>
+        <p class="note">Limits: predictions describe the past pattern on PetFinder.my (2018–19 data). Photo appeal is a noisy signal: it explains only part of the variation in page views. The class "not adopted after 100 days" is censored, so its day count is a stated assumption that you can edit.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="checkout">
+  <form method="dialog" id="checkoutForm">
+    <h2 style="margin-top:0">Sponsor <span id="coName"></span></h2>
+    <div class="sandbox">Sandbox checkout: no real money moves. In production this button opens the rescuer's own payment link.</div>
+    <label>Amount (RM)</label><input id="coAmount" type="number" min="1" max="5000" step="1" required>
+    <label>Display name (optional)</label><input id="coDisplay" maxlength="40" placeholder="Anonymous">
+    <div class="hp" aria-hidden="true"><label>Website</label><input id="coWebsite" tabindex="-1" autocomplete="off"></div>
+    <p id="coError" class="sub" style="color:var(--accent)"></p>
+    <div class="right"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button> <button class="btn" id="coPay" value="pay">Confirm sandbox gift</button></div>
+  </form>
+</dialog>
+
+<script src="model.js"></script>
+<script src="photo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

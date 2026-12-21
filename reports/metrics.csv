@@ -1,0 +1,9 @@
+,qwk,acc,logloss,qwk_fold_std
+majority class,0.0,0.2799,1.4654,
+logistic regression (all features),0.366,0.3814,1.3723,
+LightGBM + photo (CareFund),0.4162,0.4011,1.3435,0.0143
+"same model, no photo uploaded",0.3788,0.3897,1.363,
+ablation: no photo features at all (v1 model),0.3824,0.3938,1.3625,
+ablation: no text score,0.4113,0.4009,1.3441,
+"ablation: photo, no photo-appeal",0.4105,0.3953,1.3479,
+leakage check: ungrouped CV,0.4361,0.4223,1.3154,

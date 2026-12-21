@@ -1,0 +1,10 @@
+# Kaggle data and derived caches (large; regenerate with train.py)
+data/
+embeddings/
+# local tooling
+.claude/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# Kaggle writeup draft (kept private until submission)
+WRITEUP.md
