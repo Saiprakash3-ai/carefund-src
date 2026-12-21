@@ -1,0 +1,14 @@
+{
+  "id": "saiprakashnayak/carefund-length-of-stay-and-photo-appeal-models",
+  "title": "CareFund: length-of-stay and photo-appeal models",
+  "code_file": "carefund-model.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "competition_sources": ["petfinder-ai-fur-good"],
+  "dataset_sources": [],
+  "kernel_sources": [],
+  "keywords": ["animals", "lightgbm"]
+}

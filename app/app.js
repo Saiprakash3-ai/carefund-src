@@ -228,7 +228,7 @@
         ${ph && ph.t ? `<img class="pic" src="${ph.t}" alt="Photo of ${esc(name)}">` : ""}
         <div class="sub">${esc(stateName.get(+pet.State) || "Malaysia")} · ${esc(breed)} · ${+pet.Age >= 12 ? Math.floor(+pet.Age / 12) + " yr" : esc(pet.Age) + " mo"}</div>
         <h2 style="font-size:26px;margin:4px 0">Help ${esc(name)} until adoption day</h2>
-        <p>Based on ${model.features.length} profile details and 14,993 past adoptions, ${esc(name)} is likely to wait <b>~${Math.round(r.pred.expectedDays)} days</b> for a home. Your gift covers food, shelter and vet care until then.</p>
+        <p>Based on this pet's profile${ph ? " and photo" : ""}, compared with 14,993 past adoptions, ${esc(name)} is likely to wait <b>~${Math.round(r.pred.expectedDays)} days</b> for a home. Your gift covers food, shelter and vet care until then.</p>
         <div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div>
         <p class="sub">${rm(raised)} of ${rm(r.goal.total)} goal · ${ledger.length} sponsor${ledger.length === 1 ? "" : "s"}</p>
       </div>

@@ -8,3 +8,6 @@ __pycache__/
 .ipynb_checkpoints/
 # Kaggle writeup draft (kept private until submission)
 WRITEUP.md
+# generated media (large; regenerate with media/capture.py)
+media/*.png
+media/share_link.txt

@@ -22,9 +22,10 @@ from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold, KFold
 from sklearn.metrics import cohen_kappa_score, log_loss, accuracy_score
 from sklearn.preprocessing import StandardScaler
 
-KAGGLE = Path("/kaggle/input/petfinder-ai-fur-good")
-if KAGGLE.exists():                       # running as the attached Kaggle Notebook
-    ROOT, RAW = Path("/kaggle/working"), KAGGLE
+_kaggle_hits = sorted(Path("/kaggle/input").glob("**/petfinder-adoption-prediction/train/train.csv")) if Path("/kaggle/input").exists() else []
+if _kaggle_hits:                          # running as the attached Kaggle Notebook (mount path varies)
+    ROOT, RAW = Path("/kaggle/working"), _kaggle_hits[0].parents[2]
+    print("Kaggle data root:", RAW)
 else:                                     # local: python train.py <project dir>
     ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else Path(".")
     RAW = ROOT / "data/raw"
@@ -363,13 +364,21 @@ model = {
 (OUT / "model.json").write_text(json.dumps(model, separators=(",", ":")))
 
 # Export the photo CNN to ONNX: fp16-stored weights, fp32 compute (int8 quantisation destroyed accuracy)
-import onnx
+try:
+    import onnx
+except ImportError:                       # some Kaggle images lack it
+    import subprocess
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "onnx"], check=True)
+    import onnx
 from onnx import numpy_helper, helper, TensorProto
 fp32_path = EMB / "efficientnet_b0.onnx"
 if not fp32_path.exists():
-    torch.onnx.export(Embedder().eval(), torch.rand(1, 3, SIZE, SIZE), fp32_path, input_names=["image"],
-                      output_names=["embedding"], dynamic_axes={"image": {0: "n"}, "embedding": {0: "n"}},
-                      opset_version=17, dynamo=False)
+    export_kw = dict(input_names=["image"], output_names=["embedding"],
+                     dynamic_axes={"image": {0: "n"}, "embedding": {0: "n"}}, opset_version=17)
+    try:
+        torch.onnx.export(Embedder().eval(), torch.rand(1, 3, SIZE, SIZE), fp32_path, dynamo=False, **export_kw)
+    except TypeError:                     # older torch without the dynamo flag
+        torch.onnx.export(Embedder().eval(), torch.rand(1, 3, SIZE, SIZE), fp32_path, **export_kw)
 om = onnx.load(fp32_path)
 casts = []
 for init in list(om.graph.initializer):
