@@ -244,7 +244,8 @@
     let amount = tiers[1][0];
     $$(".tiers button").forEach((b) => b.onclick = () => { $$(".tiers button").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); amount = +b.dataset.amt; });
     $("#sponsorBtn").onclick = () => {
-      $("#coName").textContent = name; $("#coAmount").value = amount; $("#coError").textContent = ""; $("#coWebsite").value = "";
+      $("#coName").textContent = name; $("#coAmount").value = amount; $("#coError").textContent = ""; $("#coWebsite").value = ""; $("#coTip").checked = false;
+      $("#coTip").parentElement.hidden = !!s.l;          // tip is a separate PetFinder.my payment; simulated in sandbox only
       $("#coPay").textContent = s.l ? "Continue to payment page" : "Confirm sandbox gift";
       $("#checkout").showModal();
     };
@@ -265,6 +266,10 @@
     if (activeShare.l) { window.open(activeShare.l, "_blank", "noopener"); return; }
     const ledger = getLedger(activeShare);
     ledger.push({ amount: amt, name: $("#coDisplay").value.trim().slice(0, 40), t: Date.now(), sandbox: true });
+    if ($("#coTip").checked) {                           // platform tip goes to PetFinder.my, never to the pet's goal
+      const tips = JSON.parse(localStorage.getItem("cf_platform_tips") || "[]"); tips.push({ amount: 1, t: Date.now(), sandbox: true });
+      localStorage.setItem("cf_platform_tips", JSON.stringify(tips));
+    }
     localStorage.setItem(ledgerKey(activeShare), JSON.stringify(ledger));
     setTimeout(() => renderSponsor(activeShare), 0);
   });

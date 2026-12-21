@@ -216,6 +216,7 @@
     <div class="sandbox">Sandbox checkout: no real money moves. In production this button opens the rescuer's own payment link.</div>
     <label>Amount (RM)</label><input id="coAmount" type="number" min="1" max="5000" step="1" required>
     <label>Display name (optional)</label><input id="coDisplay" maxlength="40" placeholder="Anonymous">
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:var(--ink)"><input type="checkbox" id="coTip" style="width:auto"> Add RM 1 to support PetFinder.my, which keeps CareFund free (optional)</label>
     <div class="hp" aria-hidden="true"><label>Website</label><input id="coWebsite" tabindex="-1" autocomplete="off"></div>
     <p id="coError" class="sub" style="color:var(--accent)"></p>
     <div class="right"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button> <button class="btn" id="coPay" value="pay">Confirm sandbox gift</button></div>
