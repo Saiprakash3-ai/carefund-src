@@ -11,3 +11,6 @@ WRITEUP.md
 # generated media (large; regenerate with media/capture.py)
 media/*.png
 media/share_link.txt
+# submission drafts (kept private)
+VIDEO_SCRIPT.md
+SUBMISSION_GUIDE.md
