@@ -31,4 +31,5 @@ python -m http.server 8765 --directory app
 
 ## Deploy
 
-Upload the `app/` folder to any static host, such as GitHub Pages or Cloudflare Pages. It has no backend and needs no environment variables.
+This repo (`carefund-src`) is private. The live site is a separate public repo, `Saiprakash3-ai/carefund`, holding only `app/`.
+Run `bash deploy_site.sh "message"`: it runs the parity test, copies `app/` into `site_repo/` and pushes, and GitHub Pages redeploys.
