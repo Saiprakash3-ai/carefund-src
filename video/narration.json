@@ -1,0 +1,11 @@
+[
+ {"id":"s1","text":"A generic 'please donate' button rarely works. Donors respond to a specific need. CareFund turns each rescue pet into a specific, honest fundraising goal."},
+ {"id":"s2","text":"This is Bobo, an eight-year-old mixed-breed dog. A model trained on fifteen thousand past PetFinder listings predicts he'll wait about four months for a home, with a seventy-four percent chance he's still waiting at day one hundred. Multiply the expected days by the shelter's daily cost, add the vet work still outstanding, and Bobo's goal is about thirteen hundred and eighty ringgit."},
+ {"id":"s3","text":"It also shows what would shorten the wait. Each line re-runs the model with one change, and shows the days and ringgit saved."},
+ {"id":"s4","text":"Photos matter most. A small neural network scores each photo right here in the browser, in about a tenth of a second, using what it learned from ten thousand rated pet photos. This cage photo ranks in the bottom six percent. The blanket photo ranks in the top ten. CareFund recommends it as the cover, which cuts eighteen days and about four hundred and seventy ringgit from this litter's forecast."},
+ {"id":"s5","text":"One click makes a sponsor page. It lives entirely in the link, so there's no server. Donors see the forecast, where the money goes, and gift tiers based on the shelter's own costs."},
+ {"id":"s6","text":"Gifts go straight to the rescuer's own payment link, such as FPX through ToyyibPay or Billplz. CareFund never holds money. This demo runs in sandbox mode, with an optional one-ringgit tip for PetFinder.my, and bot checks like a honeypot field and rate limits."},
+ {"id":"s7","text":"Shelters can upload a spreadsheet of all their animals, and CareFund ranks who needs funding first. For this demo shelter, that's about a hundred and eleven thousand ringgit, with thirty-nine pets at high risk of a long stay."},
+ {"id":"s8","text":"We validated it carefully. Cross-validation is grouped by rescuer, so no rescuer appears in both training and testing. Photos raise the score from 0.38 to 0.42, and the probabilities are well calibrated, which makes the ringgit goal trustworthy."},
+ {"id":"s9","text":"Everything runs on the visitor's device, so hosting costs nothing. CareFund: a fundraising goal for every rescue pet."}
+]

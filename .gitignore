@@ -17,3 +17,5 @@ SUBMISSION_GUIDE.md
 # public site checkout (separate repo)
 site_repo/
 finetune/
+media/*.mp4
+video/*.mp3
