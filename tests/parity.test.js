@@ -7,7 +7,7 @@ let maxText = 0, maxP = 0, maxP0 = 0, maxAppeal = 0;
 for (const g of gold) {
   const pet = g.row;
   maxText = Math.max(maxText, Math.abs(M.textScore(model, pet.Description) - g.text_score));
-  const photo = M.photoScores(model, g.embedding);
+  const photo = g.photo_out ? M.photoScores(model, g.photo_out) : M.photoScores(model, g.embedding);
   maxAppeal = Math.max(maxAppeal, Math.abs(photo.appeal - g.appeal));
   M.predict(model, pet, { photo }).proba.forEach((p, i) => { maxP = Math.max(maxP, Math.abs(p - g.proba[i])); });
   M.predict(model, pet).proba.forEach((p, i) => { maxP0 = Math.max(maxP0, Math.abs(p - g.proba_no_photo[i])); });

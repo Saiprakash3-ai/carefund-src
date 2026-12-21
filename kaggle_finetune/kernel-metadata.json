@@ -1,0 +1,18 @@
+{
+ "id": "saiprakashnayak/carefund-photo-finetune",
+ "title": "CareFund photo finetune",
+ "code_file": "carefund-photo-finetune.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": true,
+ "competition_sources": [
+  "petfinder-ai-fur-good"
+ ],
+ "dataset_sources": [],
+ "kernel_sources": [],
+ "keywords": [
+  "animals"
+ ]
+}

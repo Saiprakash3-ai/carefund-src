@@ -57,7 +57,8 @@
     const size = model.photo.size;
     const input = new root.ort.Tensor("float32", toTensorData(bitmap, size), [1, 3, size, size]);
     const out = await sess.run({ image: input });
-    return { embedding: Array.from(out.embedding.data), preview: thumbnail(bitmap, 256, 0.85), share: thumbnail(bitmap, 112, 0.6) };
+    return { embedding: Array.from(out[sess.outputNames[0]].data),       // raw network output (embedding or [adopt, appeal])
+              preview: thumbnail(bitmap, 256, 0.85), share: thumbnail(bitmap, 112, 0.6) };
   }
 
   root.CarePhoto = { embed, decode, warm: (model) => session(model.photo.onnx) };

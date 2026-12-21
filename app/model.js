@@ -95,10 +95,16 @@
   }
 
   // Photo embedding (EfficientNet-B0 pooled features) -> adoption image score + photo appeal (0-100)
-  function photoScores(model, emb) {
+  // mode "heads": the fine-tuned network outputs [adoption score, appeal] directly.
+  // mode "ridge" (default): frozen embedding -> two ridge models.
+  function photoScores(model, out) {
     const p = model.photo;
-    let a = p.adopt_intercept, w = p.paw_intercept;
-    for (let i = 0; i < p.dim; i++) { a += emb[i] * p.adopt_coef[i]; w += emb[i] * p.paw_coef[i]; }
+    let a, w;
+    if (p.mode === "heads") { a = out[0]; w = out[1]; }
+    else {
+      a = p.adopt_intercept; w = p.paw_intercept;
+      for (let i = 0; i < p.dim; i++) { a += out[i] * p.adopt_coef[i]; w += out[i] * p.paw_coef[i]; }
+    }
     const pc = p.paw_percentiles; let k = 0;
     while (k < pc.length - 1 && w > pc[k + 1]) k++;
     const pct = k >= pc.length - 1 ? 100 : 5 * k + 5 * (w - pc[k]) / Math.max(1e-9, pc[k + 1] - pc[k]);
