@@ -4,7 +4,7 @@
   "code_file": "carefund-model.ipynb",
   "language": "python",
   "kernel_type": "notebook",
-  "is_private": true,
+  "is_private": false,
   "enable_gpu": true,
   "enable_internet": true,
   "competition_sources": ["petfinder-ai-fur-good"],

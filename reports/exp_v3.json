@@ -1,0 +1,12 @@
+{
+ "baseline (current features)": 0.41427367814546856,
+ "+A profile extras": 0.41355467489242914,
+ "+B text models": 0.4127769513281946,
+ "+C photo PCs": 0.4101089244422831,
+ "+A+B+C": 0.41430808908535977,
+ "+A+B+C slow/regularised": 0.41444749906567535,
+ "regression": 0.416968812713445,
+ "blend reg 0.3": 0.4168425818819864,
+ "blend reg 0.5": 0.4160735250081413,
+ "+A+B+C slow, 3-seed bag": 0.41463523162357385
+}

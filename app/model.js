@@ -94,7 +94,7 @@
     return { proba, expectedDays, cls, pLong: proba[4], x };
   }
 
-  // Photo embedding (EfficientNet-B0 pooled features) -> adoption image score + photo appeal (0-100)
+  // Photo embedding (DINOv2-small, 384-d) -> adoption image score + photo appeal (0-100)
   // mode "heads": the fine-tuned network outputs [adoption score, appeal] directly.
   // mode "ridge" (default): frozen embedding -> two ridge models.
   function photoScores(model, out) {

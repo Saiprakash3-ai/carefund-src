@@ -50,27 +50,37 @@ CLASS_DAYS = [0.5, 4.0, 19.0, 60.0, 150.0]
 folds = list(StratifiedGroupKFold(N_FOLDS, shuffle=True, random_state=SEED).split(df, y, groups))
 
 # %% [markdown]
-# ## Photo embeddings (EfficientNet-B0, ImageNet weights)
+# ## Photo embeddings (DINOv2 ViT-S/14, self-supervised weights)
 #
 # Preprocessing is deliberately simple so the browser can copy it: centre square crop → 224×224
 # bilinear → RGB/255. ImageNet normalisation is inside the exported ONNX graph. Cached to `embeddings/`.
+# DINOv2-small replaced EfficientNet-B0 in v3: +0.016 grouped-CV QWK, consistent over 3 repeated fold
+# splits (experiments/exp_backbone.py), and lower Pawpularity error.
 
 # %%
-import torch, torchvision
+import torch
+try:
+    import timm
+except ImportError:
+    import subprocess
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "timm"], check=True)
+    import timm
 from PIL import Image
 
 SIZE = 224
 
+BACKBONE, TAG = "vit_small_patch14_dinov2.lvd142m", "dinov2s"
+
 class Embedder(torch.nn.Module):
     def __init__(self):
         super().__init__()
-        m = torchvision.models.efficientnet_b0(weights="IMAGENET1K_V1")
-        self.features, self.pool = m.features, torch.nn.AdaptiveAvgPool2d(1)
-        self.register_buffer("mean", torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1))
-        self.register_buffer("std", torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1))
+        self.m = timm.create_model(BACKBONE, pretrained=True, num_classes=0, img_size=SIZE)
+        cfg = self.m.pretrained_cfg
+        self.register_buffer("mean", torch.tensor(cfg["mean"]).view(1, 3, 1, 1))
+        self.register_buffer("std", torch.tensor(cfg["std"]).view(1, 3, 1, 1))
 
     def forward(self, x):
-        return self.pool(self.features((x - self.mean) / self.std)).flatten(1)
+        return self.m((x - self.mean) / self.std)       # CLS token + mean patch token pooled by timm (384-d)
 
 def load_image(path):
     im = Image.open(path).convert("RGB")
@@ -101,22 +111,26 @@ def embed_paths(paths, cache):
 
 img_dir = DATA / "train_images"
 has_photo = np.array([(img_dir / f"{p}-1.jpg").exists() for p in df.PetID])
-Z1 = embed_paths([img_dir / f"{p}-1.jpg" for p in df.PetID[has_photo]], EMB / "efficientnet_b0_adopt1.npy")
+Z1 = embed_paths([img_dir / f"{p}-1.jpg" for p in df.PetID[has_photo]], EMB / f"{TAG}_adopt1.npy")
 Z = np.full((len(df), Z1.shape[1]), np.nan, np.float32)
 Z[has_photo] = Z1
 paw = pd.read_csv(PAW / "train.csv")
-Zp = embed_paths([PAW / f"train/{i}.jpg" for i in paw.Id], EMB / "efficientnet_b0_paw.npy")
+Zp = embed_paths([PAW / f"train/{i}.jpg" for i in paw.Id], EMB / f"{TAG}_paw.npy")
 print("pets with a main photo:", has_photo.sum(), "/", len(df), "| pawpularity photos:", len(Zp))
 
 # %% [markdown]
 # ## Photo-appeal model (Pawpularity, 9,912 photos)
 #
+# Embeddings are standardised with the Pawpularity photos' mean/std (folded into the exported coefficients).
 # Ridge on the embedding predicts Pawpularity (0–100, derived from page-view statistics).
 # Pawpularity is notoriously hard; the honest comparison is against predicting the mean.
 
 # %%
 yp = paw.Pawpularity.values.astype(float)
-PAW_ALPHA, IMG_ALPHA = 1000.0, 3000.0          # chosen by CV sweep (experiments/), see writeup
+PAW_ALPHA, IMG_ALPHA = 1000.0, 3000.0          # chosen by CV sweep (experiments/exp_backbone.py)
+EMB_MU, EMB_SD = Zp.mean(0), Zp.std(0) + 1e-6
+Zp_raw, Z_raw = Zp, Z
+Zp, Z = (Zp - EMB_MU) / EMB_SD, (Z - EMB_MU) / EMB_SD
 paw_oof = np.zeros(len(yp))
 for tr, va in KFold(N_FOLDS, shuffle=True, random_state=SEED).split(Zp):
     paw_oof[va] = Ridge(alpha=PAW_ALPHA).fit(Zp[tr], yp[tr]).predict(Zp[va])
@@ -342,7 +356,8 @@ def slim(node):
 
 dump = final.dump_model()
 trees = [slim(t["tree_structure"]) for t in dump["tree_info"]]
-r6 = lambda a: [round(float(v), 6) for v in a]
+r6 = lambda a: [round(float(v), 8) for v in a]
+raw_intercept = lambda m: float(m.intercept_ - np.sum(m.coef_ * EMB_MU / EMB_SD))   # standardisation folded in
 model = {
     "version": 2,
     "features": FEATURES,
@@ -352,9 +367,9 @@ model = {
     "class_days": CLASS_DAYS,
     "text": {"token": TOKEN, "ngram": [1, 2], "terms": terms, "idf": [round(float(v), 5) for v in vec.idf_],
              "coef": r6(rm.coef_), "intercept": float(rm.intercept_)},
-    "photo": {"onnx": "model/photo_effb0.onnx", "size": SIZE, "dim": int(Z1.shape[1]),
-              "adopt_coef": r6(img_model.coef_), "adopt_intercept": float(img_model.intercept_),
-              "paw_coef": r6(paw_model.coef_), "paw_intercept": float(paw_model.intercept_),
+    "photo": {"onnx": f"model/photo_{TAG}.onnx", "backbone": BACKBONE, "size": SIZE, "dim": int(Z1.shape[1]),
+              "adopt_coef": r6(img_model.coef_ / EMB_SD), "adopt_intercept": raw_intercept(img_model),
+              "paw_coef": r6(paw_model.coef_ / EMB_SD), "paw_intercept": raw_intercept(paw_model),
               "paw_percentiles": r6(appeal_pct)},
     "breed_te": {k: round(v, 4) for k, v in breed_table.items()}, "breed_prior": round(float(breed_prior), 4),
     "metrics": {k: {kk: round(float(vv), 4) for kk, vv in v.items() if pd.notna(vv)} for k, v in results.items()},
@@ -371,7 +386,7 @@ except ImportError:                       # some Kaggle images lack it
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "onnx"], check=True)
     import onnx
 from onnx import numpy_helper, helper, TensorProto
-fp32_path = EMB / "efficientnet_b0.onnx"
+fp32_path = EMB / f"{TAG}.onnx"
 if not fp32_path.exists():
     export_kw = dict(input_names=["image"], output_names=["embedding"],
                      dynamic_axes={"image": {0: "n"}, "embedding": {0: "n"}}, opset_version=17)
@@ -389,7 +404,9 @@ for init in list(om.graph.initializer):
         casts.append(helper.make_node("Cast", [init.name + "_f16"], [init.name], to=TensorProto.FLOAT))
 for c in reversed(casts):
     om.graph.node.insert(0, c)
-onnx.save(om, OUT / "photo_effb0.onnx")
+for old in OUT.glob("photo_*.onnx"):
+    old.unlink()
+onnx.save(om, OUT / f"photo_{TAG}.onnx")
 
 # Golden cases: browser implementation must reproduce these (tests/parity.test.js)
 rng = np.random.default_rng(0)
@@ -407,7 +424,7 @@ for j, (i, t, pf, pn) in enumerate(zip(idx, gold_text, final.predict(Xg), final.
     row = {c: float(df.iloc[i][c]) for c in fields}
     row["Name"] = df.Name.iloc[i] if isinstance(df.Name.iloc[i], str) else ""
     row["Description"] = df.Description.iloc[i] if isinstance(df.Description.iloc[i], str) else ""
-    gold.append({"row": row, "text_score": float(t), "embedding": r6(Z[i]), "appeal": float(Xg.photo_appeal.iloc[j]),
+    gold.append({"row": row, "text_score": float(t), "embedding": r6(Z_raw[i]), "appeal": float(Xg.photo_appeal.iloc[j]),
                  "proba": pf.tolist(), "proba_no_photo": pn.tolist(), "pet_id": df.PetID.iloc[i]})
 (ROOT / "tests").mkdir(exist_ok=True)
 (ROOT / "tests/golden.json").write_text(json.dumps(gold))
@@ -416,4 +433,4 @@ res.round(4).to_csv(REPORT / "metrics.csv")
 seg.round(4).to_csv(REPORT / "segments.csv", index=False)
 calib.round(4).to_csv(REPORT / "calibration.csv")
 print("model.json KB:", round((OUT / "model.json").stat().st_size / 1024), "| trees:", len(trees),
-      "| photo onnx KB:", round((OUT / "photo_effb0.onnx").stat().st_size / 1024))
+      "| photo onnx KB:", round((OUT / f"photo_{TAG}.onnx").stat().st_size / 1024))

@@ -10,7 +10,7 @@
     "Vaccinated", "Dewormed", "Sterilized", "Health", "Quantity", "Fee", "State", "PhotoAmt", "VideoAmt", "Description"];
   const COST_FIELDS = ["daily", "longDays", "cVacc", "cDeworm", "cSter", "cInjury"];
 
-  const [model, labels] = await Promise.all([fetch("model/model.json").then((r) => r.json()), fetch("model/labels.json").then((r) => r.json())]);
+  const [model, labels] = await Promise.all([fetch("model/model.json", { cache: "no-cache" }).then((r) => r.json()), fetch("model/labels.json").then((r) => r.json())]);
   const breedName = new Map(labels.breeds.map(([id, , n]) => [id, n]));
   const stateName = new Map(labels.states.map(([id, n]) => [id, n]));
   const form = $("#petForm");
@@ -96,7 +96,7 @@
       ? `<figure data-i="${i}" class="${i === coverIdx ? "cover" : ""}" title="Click to use as cover photo"><img src="${ph.preview}" alt="Pet photo ${i + 1}">
           <button type="button" class="rm" data-rm="${i}" aria-label="Remove photo ${i + 1}">×</button>
           <figcaption>${i === coverIdx ? "★ Cover · " : ""}Appeal: top ${Math.max(1, Math.round(100 - ph.scores.appealPct))}%</figcaption></figure>`
-      : `<figure data-i="${i}"><div class="busy">${ph.error ? esc(ph.error) : "Analysing…"}</div><button type="button" class="rm" data-rm="${i}" aria-label="Remove photo ${i + 1}">×</button></figure>`).join("");
+      : `<figure data-i="${i}"><div class="busy">${ph.error ? esc(ph.error) : CarePhoto.isReady() ? "Analysing…" : "Downloading photo model (about 44 MB, first time only)…"}</div><button type="button" class="rm" data-rm="${i}" aria-label="Remove photo ${i + 1}">×</button></figure>`).join("");
     const b = bestIdx();
     $("#photoStatus").textContent = !photos.length ? "Add up to 6. CareFund scores each photo's appeal and picks the best cover."
       : b >= 0 && b !== coverIdx ? `Tip: photo ${b + 1} scores higher than your cover. Click it to make it the cover.`
@@ -334,6 +334,10 @@
   $("#metrics").innerHTML = `<h3>Validation (5-fold, grouped by rescuer)</h3><table><tr><th>Model</th><th class="num">QWK</th><th class="num">Accuracy</th><th class="num">Log loss</th></tr>` +
     Object.entries(mt).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.qwk.toFixed(3)}</td><td class="num">${(v.acc * 100).toFixed(1)}%</td><td class="num">${v.logloss.toFixed(3)}</td></tr>`).join("") +
     `</table><p class="note">Expected-days error (MAE): ${model.mae_days.model} days with a photo, ${model.mae_days.no_photo} days without one, and ${model.mae_days.prior} days for the base rate alone. Photo appeal error (RMSE on Pawpularity): ${model.pawpularity.rmse} vs ${model.pawpularity.rmse_mean_only} for predicting the mean. The "ungrouped" row is a deliberate leakage check: mixing one rescuer's listings across folds inflates the score, so it is not our reported result.</p>`;
+
+  const pick = (re) => { const k = Object.keys(mt).find((n) => re.test(n)); return k ? mt[k].qwk.toFixed(3) : "–"; };
+  const jm = { main: pick(/CareFund/), lr: pick(/^logistic/), ug: pick(/ungrouped/) };
+  document.querySelectorAll("#judging [data-m]").forEach((el) => { el.textContent = jm[el.dataset.m]; });
 
   // ---------- boot ----------
   loadPet(EXAMPLES[0].pet);
