@@ -16,7 +16,7 @@ for k, (lab, url) in enumerate([("Live demo", "saiprakash3-ai.github.io/carefund
                                 ("Notebook", "kaggle.com/code/saiprakashnayak")]):
     y = 560 + k * 90
     d.text((160, y), lab, font=font(44, True), fill=(196, 84, 44)); d.text((520, y), url, font=font(44), fill=(34, 34, 34))
-d.text((160, 900), "Grouped CV QWK 0.431 · runs on the visitor's device · RM 0–5 / month to host", font=font(36), fill=(110, 110, 110))
+d.text((160, 880), "Grouped CV QWK 0.431 (95% CI 0.408–0.451) · 80% range, 80.2% coverage", font=font(36), fill=(110, 110, 110)); d.text((160, 940), "Hosting RM 0–5 / month per 1,000 users · ~98% of each gift reaches the rescuer", font=font(36), fill=(110, 110, 110))
 end.save(F / "end.jpg", quality=92)
 
 fr = TL["frames"]; lines = [f"file 'title.jpg'", f"duration {TITLE}"]

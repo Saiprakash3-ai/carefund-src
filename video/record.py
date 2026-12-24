@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 
 URL = "https://saiprakash3-ai.github.io/carefund/"
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
-GAP = 1.2
+GAP = 0.9
 dur = {s["id"]: float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f"video/{s['id']}.mp3"]).decode())
        for s in json.load(open("video/narration.json", encoding="utf-8"))}
 frames, marks, running = [], {}, True
@@ -50,7 +50,7 @@ async def main():
         async def s1():
             await click_text(page, "Senior dog, 1 photo"); await W(1)
         async def s2():
-            await scroll_to(page, "#result"); await W(8); await scroll_by(page, 220)
+            await scroll_to(page, "#result"); await W(12); await scroll_by(page, 220)
         async def s3():
             await scroll_to(page, "#fixes", "center")
         async def s4():
@@ -61,23 +61,32 @@ async def main():
             await page.click(".photo-grid figure[data-i='0']"); await W(6)
             await scroll_to(page, "#fixes", "center")
         async def s5():
-            await scroll_to(page, "#photoGrid", "center"); await W(1.5)
-            await page.click(".photo-grid figure[data-i='1']"); await W(1.5)
-            await page.click("#makeSponsor"); await W(0.5)
-            await page.evaluate("window.scrollTo({top:0, behavior:'smooth'})"); await W(3); await scroll_by(page, 300)
+            await scroll_to(page, "#photoGrid", "center"); await W(1)
+            await page.click(".photo-grid figure[data-i='1']"); await W(1)
+            await scroll_to(page, "#payLink", "center"); await W(1.2)
+            await page.click("#payLink")
+            await page.keyboard.type("https://pay-now-rescue.example.com/donate", delay=45); await W(5)
+            await page.fill("#payLink", ""); await page.dispatch_event("#payLink", "input")
         async def s6():
+            await page.click("#makeSponsor"); await W(0.5)
+            await page.evaluate("window.scrollTo({top:0, behavior:'smooth'})"); await W(3.5); await scroll_by(page, 330); await W(3)
             await page.click("#sponsorBtn"); await W(2.5)
             await page.check("#coTip"); await W(2.5)
-            await page.click("#coPay"); await W(2)
+            await page.click("#coPay"); await W(1.5)
             await page.evaluate("window.scrollTo({top:0, behavior:'smooth'})")
         async def s7():
+            await scroll_to(page, "#tab-sponsor .share-row", "center")
+        async def s8():
             await page.click("[data-tab='shelter']"); await W(1)
             await page.click("#demoShelter"); await W(3); await scroll_to(page, "#shelterSummary")
-        async def s8():
-            await page.click("[data-tab='about']"); await W(1.5); await scroll_to(page, "#metrics", "center")
         async def s9():
+            await page.click("[data-tab='about']"); await W(1)
+            await scroll_to(page, "img[src='validation.png']", "center")
+        async def s10():
+            await scroll_to(page, "#judging", "start")
+        async def s11():
             await page.click("[data-tab='planner']"); await page.evaluate("window.scrollTo({top:0})")
-        for sid, fn in [("s1", s1), ("s2", s2), ("s3", s3), ("s4", s4), ("s5", s5), ("s6", s6), ("s7", s7), ("s8", s8), ("s9", s9)]:
+        for sid, fn in [("s1", s1), ("s2", s2), ("s3", s3), ("s4", s4), ("s5", s5), ("s6", s6), ("s7", s7), ("s8", s8), ("s9", s9), ("s10", s10), ("s11", s11)]:
             await scene(sid, fn)
         running = False; await cap
         errs = []
