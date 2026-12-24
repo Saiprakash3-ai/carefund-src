@@ -286,7 +286,8 @@ def cv_plain(frame):
         oof[va] = lgb.train(PARAMS, lgb.Dataset(frame.iloc[tr], y[tr]), it).predict(frame.iloc[va])
     return oof
 
-results["ablation: no photo features at all (v1 model)"] = summarize(cv_plain(X[NO_PHOTO]))
+v1_oof = cv_plain(X[NO_PHOTO])
+results["ablation: no photo features at all (v1 model)"] = summarize(v1_oof)
 results["ablation: no text score"] = summarize(cv_plain(X.drop(columns=["text_score"])))
 results["ablation: photo, no photo-appeal"] = summarize(cv_plain(X.drop(columns=["photo_appeal"])))
 
@@ -326,6 +327,105 @@ mae_model = np.abs(ed - true_days).mean()
 mae_nophoto = np.abs(expected_days(gbm_oof_nophoto) - true_days).mean()
 mae_prior = np.abs(expected_days(np.tile(prior, (len(y), 1))) - true_days).mean()
 print(f"expected-days MAE: model {mae_model:.1f} | no photo {mae_nophoto:.1f} | prior-only {mae_prior:.1f}")
+
+# %% [markdown]
+# ## How sure are we? Rescuer-level bootstrap, calibrated wait ranges, subgroup calibration
+#
+# 1. **Bootstrap over rescuers.** Listings from one rescuer are correlated, so we resample *rescuers* (not rows)
+#    1,000 times and report 95% intervals for QWK and for each paired gain. Thresholds are held fixed per model.
+# 2. **Calibrated wait range.** The app shows a likely range, not just a point. From each pet's predicted
+#    distribution we take the bands between the a and 1-a quantiles, with a chosen so that 80% of held-out pets
+#    fall inside. a is tuned on four folds and checked on the fifth, so reported coverage is honest.
+# 3. **Calibration by subgroup.** P(still waiting at day 100), predicted vs observed, for species, age and photos.
+
+# %%
+def fast_qwk(a, b, k=5):
+    O = np.bincount(a * k + b, minlength=k * k).reshape(k, k).astype(float)
+    W = (np.arange(k)[:, None] - np.arange(k)[None]) ** 2
+    E = np.outer(O.sum(1), O.sum(0)) / O.sum()
+    return 1 - (W * O).sum() / (W * E).sum()
+
+rng = np.random.default_rng(SEED)
+_, ginv = np.unique(groups, return_inverse=True)
+rows_of = pd.Series(np.arange(len(y))).groupby(ginv).apply(np.array).values
+preds = {name: to_class(o @ np.arange(5), fit_cuts(o @ np.arange(5), y)) for name, o in
+         [("carefund", gbm_oof), ("no_photo", gbm_oof_nophoto), ("v1", v1_oof), ("logreg", lr_oof)]}
+boot = []
+for _ in range(1000):
+    idx = np.concatenate(rows_of[rng.integers(0, len(rows_of), len(rows_of))])
+    boot.append({k: fast_qwk(y[idx], v[idx]) for k, v in preds.items()})
+boot = pd.DataFrame(boot)
+ci = lambda v: [round(float(np.percentile(v, 2.5)), 4), round(float(np.percentile(v, 97.5)), 4)]
+pt = {k: fast_qwk(y, v) for k, v in preds.items()}
+bootstrap = {
+    "qwk_carefund": {"point": round(pt["carefund"], 4), "ci95": ci(boot.carefund)},
+    "gain_photo_same_model": {"point": round(pt["carefund"] - pt["no_photo"], 4), "ci95": ci(boot.carefund - boot.no_photo),
+                              "p_le_0": float((boot.carefund <= boot.no_photo).mean())},
+    "gain_vs_v1": {"point": round(pt["carefund"] - pt["v1"], 4), "ci95": ci(boot.carefund - boot.v1),
+                   "p_le_0": float((boot.carefund <= boot.v1).mean())},
+    "gain_vs_logreg": {"point": round(pt["carefund"] - pt["logreg"], 4), "ci95": ci(boot.carefund - boot.logreg),
+                       "p_le_0": float((boot.carefund <= boot.logreg).mean())},
+}
+print(json.dumps(bootstrap, indent=1))
+
+BAND_LO, BAND_HI = np.array([0, 1, 8, 31, 100]), np.array([0, 7, 30, 90, CLASS_DAYS[4]])
+def band_interval(proba, a):
+    cdf = np.cumsum(proba, 1)
+    return (cdf >= a - 1e-9).argmax(1), (cdf >= 1 - a - 1e-9).argmax(1)
+def coverage(proba, target, a):
+    lo, hi = band_interval(proba, a)
+    return float(((target >= lo) & (target <= hi)).mean())
+A_GRID = np.round(np.arange(0.01, 0.40, 0.005), 3)
+def tune_a(proba, target, level):
+    ok = [a for a in A_GRID if coverage(proba, target, a) >= level]
+    return max(ok) if ok else A_GRID[0]
+intervals = {}
+for level in (0.5, 0.8):
+    held = []
+    for k, (_, va) in enumerate(folds):
+        rest = np.concatenate([v for j, (_, v) in enumerate(folds) if j != k])
+        a_k = tune_a(gbm_oof[rest], y[rest], level)
+        held.append(coverage(gbm_oof[va], y[va], a_k))
+    a_all = tune_a(gbm_oof, y, level)
+    lo, hi = band_interval(gbm_oof, a_all)
+    intervals[str(level)] = {"a": float(a_all), "held_out_coverage": round(float(np.mean(held)), 4),
+                             "held_out_coverage_by_fold": [round(c, 4) for c in held],
+                             "mean_width_days": round(float((BAND_HI[hi] - BAND_LO[lo]).mean()), 1),
+                             "mean_bands": round(float((hi - lo + 1).mean()), 2)}
+print(json.dumps(intervals, indent=1))
+
+grp = pd.DataFrame({"pred": gbm_oof[:, 4], "obs": (y == 4).astype(float), "species": err["type"].astype(str),
+                    "age": err["age"].astype(str), "photos": err["photos"].astype(str)})
+sub_calib = pd.concat([grp.groupby(c, observed=True)[["pred", "obs"]].mean().assign(n=grp.groupby(c).size())
+                       .rename(index=lambda v, c=c: f"{c}={v}") for c in ["species", "age", "photos"]])
+print("P(still waiting at day 100), predicted vs observed:\n", sub_calib.round(3))
+
+# %% [markdown]
+# ## What drives a long stay? (SHAP on the 100+ day class)
+
+# %%
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+shap_m = lgb.train(PARAMS, lgb.Dataset(*with_dropout(X, y)), int(np.mean(best_iters)))
+contrib = shap_m.predict(X, pred_contrib=True).reshape(len(X), 5, len(FEATURES) + 1)[:, 4, :-1]
+shap_tab = pd.DataFrame({"mean_abs_shap": np.abs(contrib).mean(0),
+                         "corr_value_vs_shap": [pd.Series(X[f].values).corr(pd.Series(contrib[:, i]), method="spearman")
+                                                for i, f in enumerate(FEATURES)]}, index=FEATURES)
+shap_tab = shap_tab.sort_values("mean_abs_shap", ascending=False)
+print(shap_tab.head(12).round(3))
+
+fig, ax = plt.subplots(1, 2, figsize=(11, 4.2))
+top = shap_tab.head(12)[::-1]
+ax[0].barh(top.index, top.mean_abs_shap, color=["#c2410c" if c > 0 else "#0f766e" for c in top.corr_value_vs_shap])
+ax[0].set_title("Drivers of a 100+ day stay (mean |SHAP|)\norange: higher value -> longer stay, teal: shorter")
+ax[1].plot([0, 1], [0, 1], ls="--", c="grey")
+ax[1].plot(calib.pred, calib.obs, "o-", c="#0f766e", label="all pets (deciles)")
+for c, mk in [("species=cat", "s"), ("species=dog", "^")]:
+    ax[1].plot(sub_calib.loc[c, "pred"], sub_calib.loc[c, "obs"], mk, ms=9, label=c)
+ax[1].set_xlabel("predicted P(still waiting at day 100)"); ax[1].set_ylabel("observed"); ax[1].legend()
+ax[1].set_title("Calibration (out-of-fold)")
+fig.tight_layout(); fig.savefig(REPORT / "validation.png", dpi=130); plt.show()
 
 # %% [markdown]
 # ## Final fit on all data and export for the browser
@@ -372,6 +472,10 @@ model = {
               "paw_coef": r6(paw_model.coef_ / EMB_SD), "paw_intercept": raw_intercept(paw_model),
               "paw_percentiles": r6(appeal_pct)},
     "breed_te": {k: round(v, 4) for k, v in breed_table.items()}, "breed_prior": round(float(breed_prior), 4),
+    "interval": {"a50": intervals["0.5"]["a"], "a80": intervals["0.8"]["a"],
+                 "cov50": intervals["0.5"]["held_out_coverage"], "cov80": intervals["0.8"]["held_out_coverage"],
+                 "band_lo": BAND_LO.tolist(), "band_hi": BAND_HI.tolist()},
+    "bootstrap": bootstrap,
     "metrics": {k: {kk: round(float(vv), 4) for kk, vv in v.items() if pd.notna(vv)} for k, v in results.items()},
     "mae_days": {"model": round(float(mae_model), 2), "no_photo": round(float(mae_nophoto), 2), "prior": round(float(mae_prior), 2)},
     "pawpularity": {"rmse": round(paw_rmse, 3), "rmse_mean_only": round(paw_base, 3)},
@@ -432,5 +536,8 @@ for j, (i, t, pf, pn) in enumerate(zip(idx, gold_text, final.predict(Xg), final.
 res.round(4).to_csv(REPORT / "metrics.csv")
 seg.round(4).to_csv(REPORT / "segments.csv", index=False)
 calib.round(4).to_csv(REPORT / "calibration.csv")
+sub_calib.round(4).to_csv(REPORT / "calibration_subgroups.csv")
+shap_tab.round(4).to_csv(REPORT / "shap_long_stay.csv")
+(REPORT / "uncertainty.json").write_text(json.dumps({"bootstrap": bootstrap, "intervals": intervals}, indent=1))
 print("model.json KB:", round((OUT / "model.json").stat().st_size / 1024), "| trees:", len(trees),
       "| photo onnx KB:", round((OUT / f"photo_{TAG}.onnx").stat().st_size / 1024))

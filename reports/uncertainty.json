@@ -1,0 +1,63 @@
+{
+ "bootstrap": {
+  "qwk_carefund": {
+   "point": 0.431,
+   "ci95": [
+    0.4083,
+    0.4509
+   ]
+  },
+  "gain_photo_same_model": {
+   "point": 0.0546,
+   "ci95": [
+    0.0442,
+    0.0648
+   ],
+   "p_le_0": 0.0
+  },
+  "gain_vs_v1": {
+   "point": 0.0492,
+   "ci95": [
+    0.0388,
+    0.0585
+   ],
+   "p_le_0": 0.0
+  },
+  "gain_vs_logreg": {
+   "point": 0.04,
+   "ci95": [
+    0.0298,
+    0.051
+   ],
+   "p_le_0": 0.0
+  }
+ },
+ "intervals": {
+  "0.5": {
+   "a": 0.395,
+   "held_out_coverage": 0.5585,
+   "held_out_coverage_by_fold": [
+    0.5418,
+    0.5671,
+    0.5608,
+    0.5506,
+    0.5721
+   ],
+   "mean_width_days": 65.7,
+   "mean_bands": 1.68
+  },
+  "0.8": {
+   "a": 0.255,
+   "held_out_coverage": 0.8023,
+   "held_out_coverage_by_fold": [
+    0.7937,
+    0.8059,
+    0.8053,
+    0.7959,
+    0.8104
+   ],
+   "mean_width_days": 104.0,
+   "mean_bands": 2.66
+  }
+ }
+}

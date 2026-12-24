@@ -48,6 +48,18 @@
     return { items, total: items.reduce((s, [, v]) => s + v, 0) };
   }
 
+  // Calibrated 80% range: the bands between the a and 1-a quantiles of the predicted distribution.
+  // a was tuned so 80% of held-out pets (grouped CV) fall inside; see reports/uncertainty.json.
+  function waitRange(r, c) {
+    const iv = model.interval; if (!iv) return null;
+    let cdf = 0, lo = -1, hi = -1;
+    r.pred.proba.forEach((v, i) => { cdf += v; if (lo < 0 && cdf >= iv.a80 - 1e-9) lo = i; if (hi < 0 && cdf >= 1 - iv.a80 - 1e-9) hi = i; });
+    lo = Math.max(0, lo); hi = hi < 0 ? 4 : hi;
+    const dLo = iv.band_lo[lo], dHi = hi === 4 ? c.longDays : iv.band_hi[hi];
+    const perDay = c.daily * Math.max(1, Number(r.pet.Quantity) || 1), fixed = r.goal.total - r.pred.expectedDays * perDay;
+    return { dLo, dHi, gLo: fixed + dLo * perDay, gHi: fixed + dHi * perDay, cov: iv.cov80 };
+  }
+
   function score(pet, c, photo) {
     const ts = model.text && CareModel.textScore(model, pet.Description);
     const opts = { textScore: ts, classDays: classDays(c), photo: photo || null };
@@ -149,6 +161,7 @@
         <div class="kpi"><div class="sub">Chance still waiting at day 100</div><div class="big">${Math.round(p.pLong * 100)}%</div></div>
         <div class="kpi"><div class="sub">Fundraising goal</div><div class="big">${rm(r.goal.total)}</div></div>
       </div>
+      ${(() => { const w = waitRange(r, c); return w ? `<p class="sub">80% likely range: <b>${w.dLo}–${w.dHi} days</b>, goal ${rm(w.gLo)}–${rm(w.gHi)}. Checked on held-out rescuers: ${(w.cov * 100).toFixed(1)}% of pets fell inside.</p>` : ""; })()}
       <p class="mt">Most likely band: <span class="pill ${tone}">${BANDS[p.cls]}</span>
         <span class="sub"> · ${cover ? `uses cover photo (appeal: top ${Math.max(1, Math.round(100 - cover.scores.appealPct))}%)` : "no photo: add one for a sharper forecast"}</span></p>
       <div class="bars">${p.proba.map((v, i) => `<span>${BANDS[i]}</span><div class="bar"><i style="width:${(v * 100).toFixed(1)}%"></i></div><span class="right">${Math.round(v * 100)}%</span>`).join("")}</div>
@@ -240,7 +253,7 @@
         ${ph && ph.t ? `<img class="pic" src="${ph.t}" alt="Photo of ${esc(name)}">` : ""}
         <div class="sub">${esc(stateName.get(+pet.State) || "Malaysia")} · ${esc(breed)} · ${+pet.Age >= 12 ? Math.floor(+pet.Age / 12) + " yr" : esc(pet.Age) + " mo"}</div>
         <h2 style="font-size:26px;margin:4px 0">Help ${esc(name)} until adoption day</h2>
-        <p>Based on this pet's profile${ph ? " and photo" : ""}, compared with 14,993 past adoptions, ${esc(name)} is likely to wait <b>~${Math.round(r.pred.expectedDays)} days</b> for a home. Your gift covers food, shelter and vet care until then.</p>
+        <p>Based on this pet's profile${ph ? " and photo" : ""}, compared with 14,993 past adoptions, ${esc(name)} is likely to wait <b>~${Math.round(r.pred.expectedDays)} days</b> for a home${(() => { const w = waitRange(r, c); return w ? ` (80% range ${w.dLo}–${w.dHi} days)` : ""; })()}. Your gift covers food, shelter and vet care until then.</p>
         <div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div>
         <p class="sub">${rm(raised)} of ${rm(r.goal.total)} goal · ${ledger.length} sponsor${ledger.length === 1 ? "" : "s"}${raised >= r.goal.total ? " · <b>goal reached, thank you!</b>" : ""}</p>
         ${s.u ? `<p class="sub">✓ <a href="${esc(s.u)}" target="_blank" rel="noopener">See ${esc(name)}'s official PetFinder.my listing</a> to check the pet and rescuer are real.</p>` : ""}
