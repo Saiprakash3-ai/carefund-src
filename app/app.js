@@ -201,12 +201,24 @@
   // ---------- sponsor page (state lives in the URL hash) ----------
   const enc = (o) => { const b = new TextEncoder().encode(JSON.stringify(o)); let s = ""; b.forEach((x) => { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
   const dec = (s) => { const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/")); return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)))); };
-  const safeLink = (u) => { try { const x = new URL(u); return x.protocol === "https:" ? x.href : ""; } catch { return ""; } };
+  // Anti-scam: money may only go to a known payment provider, and the optional listing link only to PetFinder.my.
+  const PAY_HOSTS = { "billplz.com": "Billplz", "toyyibpay.com": "ToyyibPay", "senangpay.my": "senangPay", "stripe.com": "Stripe",
+                      "paypal.com": "PayPal", "paypal.me": "PayPal", "petfinder.my": "PetFinder.my" };
+  const hostOf = (u, list) => { try { const x = new URL(u); if (x.protocol !== "https:" || x.username || x.password) return "";
+    const d = Object.keys(list).find((k) => x.hostname === k || x.hostname.endsWith("." + k)); return d ? x.href : ""; } catch { return ""; } };
+  const safeLink = (u) => hostOf(u, PAY_HOSTS);
+  const safeListing = (u) => hostOf(u, { "petfinder.my": 1 });
+  const providerOf = (u) => { const h = new URL(u).hostname; return PAY_HOSTS[Object.keys(PAY_HOSTS).find((k) => h === k || h.endsWith("." + k))]; };
+  $("#payLink").addEventListener("input", () => {
+    const v = $("#payLink").value.trim();
+    $("#payLinkMsg").textContent = !v ? "" : safeLink(v) ? `OK: gifts will go to your ${providerOf(v)} page.`
+      : "Only https links from Billplz, ToyyibPay, senangPay, Stripe or PayPal are accepted, so donors know where money goes. Until then the page runs in sandbox mode.";
+  });
   function currentShare() {
     const pet = readPet(); pet.Description = pet.Description.slice(0, 1500);
     const cv = coverPhoto();
     const ph = cv ? { i: +cv.scores.imageScore.toFixed(4), a: +cv.scores.appeal.toFixed(3), t: cv.share } : undefined;
-    return { v: 2, p: pet, c: readCosts(form), l: safeLink($("#payLink").value.trim()), ph };
+    return { v: 2, p: pet, c: readCosts(form), l: safeLink($("#payLink").value.trim()), u: safeListing($("#listingLink").value.trim()), ph };
   }
   const shareUrl = (s) => location.href.split("#")[0] + "#s=" + enc(s);
   $("#makeSponsor").onclick = () => { history.replaceState(null, "", shareUrl(currentShare())); show("sponsor"); renderSponsor(currentShare()); };
@@ -230,13 +242,15 @@
         <h2 style="font-size:26px;margin:4px 0">Help ${esc(name)} until adoption day</h2>
         <p>Based on this pet's profile${ph ? " and photo" : ""}, compared with 14,993 past adoptions, ${esc(name)} is likely to wait <b>~${Math.round(r.pred.expectedDays)} days</b> for a home. Your gift covers food, shelter and vet care until then.</p>
         <div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div>
-        <p class="sub">${rm(raised)} of ${rm(r.goal.total)} goal · ${ledger.length} sponsor${ledger.length === 1 ? "" : "s"}</p>
+        <p class="sub">${rm(raised)} of ${rm(r.goal.total)} goal · ${ledger.length} sponsor${ledger.length === 1 ? "" : "s"}${raised >= r.goal.total ? " · <b>goal reached, thank you!</b>" : ""}</p>
+        ${s.u ? `<p class="sub">✓ <a href="${esc(s.u)}" target="_blank" rel="noopener">See ${esc(name)}'s official PetFinder.my listing</a> to check the pet and rescuer are real.</p>` : ""}
       </div>
       <div class="card mt">
         <p style="white-space:pre-wrap">${esc(pet.Description || "")}</p>
         <div class="tiers">${tiers.map(([a, t], i) => `<button type="button" data-amt="${a}" aria-pressed="${i === 1}"><b>${rm(a)}</b><span class="sub">${esc(t)}</span></button>`).join("")}</div>
         <button class="btn" id="sponsorBtn" style="width:100%">Sponsor ${esc(name)}</button>
-        ${s.l ? `<p class="note">Gifts go directly to the rescuer's payment page: ${esc(new URL(s.l).host)}</p>` : `<p class="sandbox mt">Sandbox mode: the rescuer hasn't added a payment link, so gifts are simulated and recorded only on this device.</p>`}
+        ${s.l ? `<p class="note">Gifts go directly to the rescuer's ${esc(providerOf(s.l))} page (${esc(new URL(s.l).host)}). CareFund never holds money. Check the payee name there before you pay.</p>` : `<p class="sandbox mt">Sandbox mode: the rescuer hasn't added a payment link, so gifts are simulated and recorded only on this device.</p>`}
+        <p class="note">If ${esc(name)} is adopted sooner than forecast, or the goal is passed, the rest pays for the next pet on the same shelter's list (CareFund's shelter triage ranks who needs it most).</p>
         <h3>Where the money goes</h3>
         <table>${r.goal.items.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${rm(v)}</td></tr>`).join("")}</table>
         ${ledger.length ? `<h3>Recent sponsors</h3><p class="sub">${ledger.slice(-5).reverse().map((g) => `${esc(g.name || "Anonymous")} · ${rm(g.amount)}`).join("<br>")}</p>` : ""}
@@ -346,7 +360,7 @@
     try {
       const s = dec(m[1]);
       if (s && s.p) {
-        s.l = safeLink(s.l || "");
+        s.l = safeLink(s.l || ""); s.u = safeListing(s.u || "");
         // Only accept a well-formed photo block: finite scores and a small inline JPEG
         const ph = s.ph;
         s.ph = ph && Number.isFinite(+ph.i) && Number.isFinite(+ph.a)
