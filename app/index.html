@@ -5,9 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Care Fund — data-driven fundraising for rescue pets</title>
 <meta name="description" content="Predict how long a rescue pet will wait, turn it into an honest fundraising goal, and share a sponsor page. Runs entirely in your browser.">
+<meta name="theme-color" content="#a8461f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CareFund: help a rescue pet until adoption day">
+<meta property="og:description" content="An honest fundraising goal for each rescue pet, priced by how long it is likely to wait. Gifts go straight to the rescuer.">
+<meta property="og:image" content="https://saiprakash3-ai.github.io/carefund/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2562d'/%3E%3Ccircle cx='22' cy='22' r='6' fill='%23fff'/%3E%3Ccircle cx='42' cy='22' r='6' fill='%23fff'/%3E%3Ccircle cx='14' cy='36' r='5' fill='%23fff'/%3E%3Ccircle cx='50' cy='36' r='5' fill='%23fff'/%3E%3Cellipse cx='32' cy='44' rx='12' ry='10' fill='%23fff'/%3E%3C/svg%3E">
 <style>
-  :root { --bg:#faf7f2; --card:#fff; --ink:#2b2622; --muted:#6f6760; --line:#e8e1d8; --accent:#c2562d; --accent-soft:#f6e3da; --good:#2f7d5b; --warn:#b7791f; --r:12px; }
+  :root { --bg:#faf7f2; --card:#fff; --ink:#2b2622; --muted:#6f6760; --line:#e8e1d8; --accent:#a8461f; --accent-soft:#f6e3da; --good:#2f7d5b; --warn:#8a5a12; --r:12px; }
   * { box-sizing:border-box; }
   body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
   header { padding:20px 24px 0; max-width:1120px; margin:0 auto; }
@@ -68,61 +77,77 @@
   .photo-grid .rm { position:absolute; top:4px; right:4px; border:0; border-radius:99px; width:22px; height:22px; background:rgba(0,0,0,.55); color:#fff; cursor:pointer; line-height:1; }
   .photo-grid .busy { display:flex; align-items:center; justify-content:center; aspect-ratio:1; font-size:12px; color:var(--muted); }
   .sponsor .pic { width:112px; height:112px; border-radius:12px; object-fit:cover; float:right; margin:0 0 8px 12px; }
+  :focus-visible { outline:3px solid #1d4ed8; outline-offset:2px; border-radius:6px; }
+  .skip { position:absolute; left:-999px; top:8px; background:var(--ink); color:#fff; padding:8px 12px; border-radius:8px; z-index:10; }
+  .skip:focus { left:8px; }
+  .photo-grid figure:focus-visible { outline:3px solid #1d4ed8; }
+  .share-row { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .share-row .btn { padding:7px 12px; font-size:13px; }
+  .mobile-bar { display:none; }
+  @media (max-width:860px) {
+    .mobile-bar:not([hidden]) { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:5; gap:10px; align-items:center; justify-content:space-between;
+      padding:10px 16px calc(10px + env(safe-area-inset-bottom)); background:var(--card); border-top:1px solid var(--line); box-shadow:0 -4px 16px rgba(0,0,0,.08); }
+    main { padding-bottom:84px; }
+    .kpis { grid-template-columns:1fr 1fr; } .kpi .big { font-size:21px; }
+    .bars { grid-template-columns:96px 1fr 40px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header>
   <h1>Care<span>Fund</span></h1>
   <p>Predict how long a rescue pet will wait, turn that into an honest fundraising goal, and share a sponsor page — all in your browser.</p>
 </header>
 <nav role="tablist">
-  <button role="tab" data-tab="planner" aria-selected="true">Pet planner</button>
-  <button role="tab" data-tab="shelter" aria-selected="false">Shelter triage</button>
-  <button role="tab" data-tab="sponsor" aria-selected="false">Sponsor page</button>
-  <button role="tab" data-tab="about" aria-selected="false">How it works</button>
+  <button role="tab" id="tabbtn-planner" aria-controls="tab-planner" data-tab="planner" aria-selected="true">Pet planner</button>
+  <button role="tab" id="tabbtn-shelter" aria-controls="tab-shelter" data-tab="shelter" aria-selected="false" tabindex="-1">Shelter triage</button>
+  <button role="tab" id="tabbtn-sponsor" aria-controls="tab-sponsor" data-tab="sponsor" aria-selected="false" tabindex="-1">Sponsor page</button>
+  <button role="tab" id="tabbtn-about" aria-controls="tab-about" data-tab="about" aria-selected="false" tabindex="-1">How it works</button>
 </nav>
-<main>
+<main id="main" tabindex="-1">
   <!-- PLANNER -->
-  <section id="tab-planner">
+  <section id="tab-planner" role="tabpanel" aria-labelledby="tabbtn-planner">
     <div class="grid">
       <form class="card" id="petForm" autocomplete="off">
         <h2>Pet profile</h2>
         <div class="chips" id="examples"></div>
         <div class="row">
-          <div><label>Species</label><select name="Type"><option value="1">Dog</option><option value="2">Cat</option></select></div>
-          <div><label>Name</label><input name="Name" maxlength="60" placeholder="e.g. Bella"></div>
+          <div><label for="f-Type">Species</label><select id="f-Type" name="Type"><option value="1">Dog</option><option value="2">Cat</option></select></div>
+          <div><label for="f-Name">Name</label><input id="f-Name" name="Name" maxlength="60" placeholder="e.g. Bella"></div>
         </div>
         <div class="row">
-          <div><label>Age (months)</label><input name="Age" type="number" min="0" max="240" value="3"></div>
-          <div><label>Number of pets in listing</label><input name="Quantity" type="number" min="1" max="20" value="1"></div>
+          <div><label for="f-Age">Age (months)</label><input id="f-Age" name="Age" type="number" min="0" max="240" value="3"></div>
+          <div><label for="f-Quantity">Number of pets in listing</label><input id="f-Quantity" name="Quantity" type="number" min="1" max="20" value="1"></div>
         </div>
         <div class="row">
-          <div><label>Primary breed</label><select name="Breed1"></select></div>
-          <div><label>Gender</label><select name="Gender"><option value="1">Male</option><option value="2">Female</option><option value="3">Mixed (group)</option></select></div>
+          <div><label for="f-Breed1">Primary breed</label><select id="f-Breed1" name="Breed1"></select></div>
+          <div><label for="f-Gender">Gender</label><select id="f-Gender" name="Gender"><option value="1">Male</option><option value="2">Female</option><option value="3">Mixed (group)</option></select></div>
         </div>
         <div class="row">
-          <div><label>Main colour</label><select name="Color1"></select></div>
-          <div><label>Second colour</label><select name="Color2"></select></div>
+          <div><label for="f-Color1">Main colour</label><select id="f-Color1" name="Color1"></select></div>
+          <div><label for="f-Color2">Second colour</label><select id="f-Color2" name="Color2"></select></div>
         </div>
         <div class="row">
-          <div><label>Size when grown</label><select name="MaturitySize"><option value="1">Small</option><option value="2" selected>Medium</option><option value="3">Large</option><option value="4">Extra large</option></select></div>
-          <div><label>Fur length</label><select name="FurLength"><option value="1">Short</option><option value="2">Medium</option><option value="3">Long</option></select></div>
+          <div><label for="f-MaturitySize">Size when grown</label><select id="f-MaturitySize" name="MaturitySize"><option value="1">Small</option><option value="2" selected>Medium</option><option value="3">Large</option><option value="4">Extra large</option></select></div>
+          <div><label for="f-FurLength">Fur length</label><select id="f-FurLength" name="FurLength"><option value="1">Short</option><option value="2">Medium</option><option value="3">Long</option></select></div>
         </div>
         <div class="row">
-          <div><label>Vaccinated</label><select name="Vaccinated"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
-          <div><label>Dewormed</label><select name="Dewormed"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
+          <div><label for="f-Vaccinated">Vaccinated</label><select id="f-Vaccinated" name="Vaccinated"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
+          <div><label for="f-Dewormed">Dewormed</label><select id="f-Dewormed" name="Dewormed"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
         </div>
         <div class="row">
-          <div><label>Spayed / neutered</label><select name="Sterilized"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
-          <div><label>Health</label><select name="Health"><option value="1">Healthy</option><option value="2">Minor injury</option><option value="3">Serious injury</option></select></div>
+          <div><label for="f-Sterilized">Spayed / neutered</label><select id="f-Sterilized" name="Sterilized"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></div>
+          <div><label for="f-Health">Health</label><select id="f-Health" name="Health"><option value="1">Healthy</option><option value="2">Minor injury</option><option value="3">Serious injury</option></select></div>
         </div>
         <div class="row">
-          <div><label>Adoption fee (RM)</label><input name="Fee" type="number" min="0" max="3000" value="0"></div>
-          <div><label>State</label><select name="State"></select></div>
+          <div><label for="f-Fee">Adoption fee (RM)</label><input id="f-Fee" name="Fee" type="number" min="0" max="3000" value="0"></div>
+          <div><label for="f-State">State</label><select id="f-State" name="State"></select></div>
         </div>
         <div class="row">
-          <div><label>Photos in listing</label><input name="PhotoAmt" type="number" min="0" max="30" value="2"></div>
-          <div><label>Videos in listing</label><input name="VideoAmt" type="number" min="0" max="8" value="0"></div>
+          <div><label for="f-PhotoAmt">Photos in listing</label><input id="f-PhotoAmt" name="PhotoAmt" type="number" min="0" max="30" value="2"></div>
+          <div><label for="f-VideoAmt">Videos in listing</label><input id="f-VideoAmt" name="VideoAmt" type="number" min="0" max="8" value="0"></div>
         </div>
         <h3>Photos (optional, analysed on your device)</h3>
         <div id="photoDrop" class="photo-drop">
@@ -131,20 +156,20 @@
           <span class="sub" id="photoStatus">Add up to 6. CareFund scores each photo's appeal and picks the best cover.</span>
         </div>
         <div id="photoGrid" class="photo-grid"></div>
-        <label>Description</label>
-        <textarea name="Description" maxlength="6000" placeholder="Personality, history, what kind of home suits them..."></textarea>
+        <label for="f-Description">Description</label>
+        <textarea id="f-Description" name="Description" maxlength="6000" placeholder="Personality, history, what kind of home suits them..."></textarea>
         <h3>Care cost assumptions (edit for your shelter)</h3>
         <div class="row">
-          <div><label>Daily care cost per pet (RM)</label><input name="daily" type="number" min="0" step="0.5" value="9"></div>
-          <div><label>Days assumed if not adopted by day 100</label><input name="longDays" type="number" min="100" max="730" value="150"></div>
+          <div><label for="f-daily">Daily care cost per pet (RM)</label><input id="f-daily" name="daily" type="number" min="0" step="0.5" value="9"></div>
+          <div><label for="f-longDays">Days assumed if not adopted by day 100</label><input id="f-longDays" name="longDays" type="number" min="100" max="730" value="150"></div>
         </div>
         <div class="row">
-          <div><label>Vaccination (RM)</label><input name="cVacc" type="number" min="0" value="90"></div>
-          <div><label>Deworming (RM)</label><input name="cDeworm" type="number" min="0" value="20"></div>
+          <div><label for="f-cVacc">Vaccination (RM)</label><input id="f-cVacc" name="cVacc" type="number" min="0" value="90"></div>
+          <div><label for="f-cDeworm">Deworming (RM)</label><input id="f-cDeworm" name="cDeworm" type="number" min="0" value="20"></div>
         </div>
         <div class="row">
-          <div><label>Spay / neuter (RM)</label><input name="cSter" type="number" min="0" value="200"></div>
-          <div><label>Injury vet care (RM)</label><input name="cInjury" type="number" min="0" value="300"></div>
+          <div><label for="f-cSter">Spay / neuter (RM)</label><input id="f-cSter" name="cSter" type="number" min="0" value="200"></div>
+          <div><label for="f-cInjury">Injury vet care (RM)</label><input id="f-cInjury" name="cInjury" type="number" min="0" value="300"></div>
         </div>
       </form>
 
@@ -158,19 +183,20 @@
         <div class="card mt">
           <h2>Share a sponsor page</h2>
           <p class="sub">The page is encoded in the link itself, so nothing is uploaded and there's no server to pay for.</p>
-          <label>Your donation link (FPX/Billplz/ToyyibPay/senangPay/Stripe/PayPal). Leave empty for sandbox mode.</label>
+          <label for="payLink">Your donation link (FPX/Billplz/ToyyibPay/senangPay/Stripe/PayPal). Leave empty for sandbox mode.</label>
           <input id="payLink" type="url" placeholder="https://...">
           <p class="sub" id="payLinkMsg" aria-live="polite"></p>
-          <label>This pet's PetFinder.my listing (optional, so donors can check the pet is real)</label>
+          <label for="listingLink">This pet's PetFinder.my listing (optional, so donors can check the pet is real)</label>
           <input id="listingLink" type="url" placeholder="https://www.petfinder.my/...">
-          <div class="mt"><button class="btn" id="makeSponsor" type="button">Open sponsor page</button> <button class="btn ghost" id="copySponsor" type="button">Copy link</button> <span id="copied" class="sub"></span></div>
+          <div class="mt"><button class="btn" id="makeSponsor" type="button">Open sponsor page</button> <button class="btn ghost" id="copySponsor" type="button">Copy link</button> <span id="copied" class="sub" aria-live="polite"></span></div>
+          <div class="share-row" data-share-scope="planner" aria-label="Share the sponsor page"></div>
         </div>
       </div>
     </div>
   </section>
 
   <!-- SHELTER -->
-  <section id="tab-shelter" hidden>
+  <section id="tab-shelter" role="tabpanel" aria-labelledby="tabbtn-shelter" hidden>
     <div class="card">
       <h2>Which pets need fundraising first?</h2>
       <p class="sub">Load your listings as CSV (PetFinder starter-data columns: Type, Name, Age, Breed1, Breed2, Gender, Color1–3, MaturitySize, FurLength, Vaccinated, Dewormed, Sterilized, Health, Quantity, Fee, State, PhotoAmt, VideoAmt, Description). Everything is scored on your device.</p>
@@ -184,12 +210,12 @@
   </section>
 
   <!-- SPONSOR -->
-  <section id="tab-sponsor" hidden>
+  <section id="tab-sponsor" role="tabpanel" aria-labelledby="tabbtn-sponsor" hidden>
     <div class="sponsor" id="sponsorView"></div>
   </section>
 
   <!-- ABOUT -->
-  <section id="tab-about" hidden>
+  <section id="tab-about" role="tabpanel" aria-labelledby="tabbtn-about" hidden>
     <div class="grid">
       <div class="card">
         <h2>How the model works</h2>
@@ -218,7 +244,7 @@
           <tr><th>Criterion</th><th class="num">Weight</th><th class="num">Our estimate</th><th>Evidence</th></tr>
           <tr><td><b>Data science</b></td><td class="num">30%</td><td class="num">3–4 → 22.5–30</td><td>Cross-validation grouped by rescuer (QWK <span data-m="main">–</span> vs <span data-m="lr">–</span> for logistic regression; <span data-m="ug">–</span> if listings leak across folds). Out-of-fold stacked text, breed and photo scores. Rescuer-level bootstrap CIs on every gain, an 80% wait range with checked 80.2% held-out coverage, calibration by species, age and photo count, SHAP drivers, ablations, error analysis and the experiments that didn't help, all in a <a href="https://www.kaggle.com/code/saiprakashnayak/carefund-length-of-stay-and-photo-appeal-models" target="_blank" rel="noopener">public Kaggle notebook</a>.</td></tr>
           <tr><td><b>Impact</b></td><td class="num">30%</td><td class="num">2–3 → 15–22.5</td><td>Turns each pet's predicted wait into a specific fundraising goal donors can believe. Ranks a shelter's pets by need and risk. Sponsor pages pay the rescuer directly through a known provider only, can link the pet's PetFinder.my listing so donors can check it, and say where surplus money goes. Funds math uses M+R 2025 conversion benchmarks with a 1–8% range, and a pilot A/B test is sized (about 3,800 visitors per arm). Donors can add an optional RM 1 tip for PetFinder.my.</td></tr>
-          <tr><td><b>Functionality and UX</b></td><td class="num">20%</td><td class="num">3–4 → 15–20</td><td>No sign-up. Works on a phone. Photos are analysed on your device, the forecast still works without a photo, and the photo picker suggests the best cover. Sponsor pages are share links.</td></tr>
+          <tr><td><b>Functionality and UX</b></td><td class="num">20%</td><td class="num">3–4 → 15–20</td><td>No sign-up. Photos are analysed on your device, the forecast still works without a photo, and the photo picker suggests the best cover. On phones a summary bar keeps the forecast one tap away; the 44 MB photo model shows download progress. Installable and works offline after the first visit. Every field is labelled for screen readers, tabs work with arrow keys, focus is always visible and text meets WCAG AA contrast. Sponsor pages share to WhatsApp, Facebook, Telegram or email with a link preview.</td></tr>
           <tr><td><b>Operating cost</b></td><td class="num">10%</td><td class="num">4 → 10</td><td>A static site with all inference in the browser: about RM 0–5 a month per 1,000 active users. In the Writeup's illustrative scenario, that compares with about RM 6,300 a month raised.</td></tr>
           <tr><td><b>Writeup and video</b></td><td class="num">10%</td><td class="num">3–4 → 7.5–10</td><td><a href="https://www.kaggle.com/competitions/petfinder-ai-fur-good/writeups/carefund-fundraising-goals-priced-by-how-long-eac" target="_blank" rel="noopener">Kaggle Writeup</a> (under 1,500 words) and a <a href="https://youtu.be/-PWkTik2AA0" target="_blank" rel="noopener">2:18 demo video</a>.</td></tr>
           <tr><td><b>Total</b></td><td class="num">100%</td><td class="num"><b>70–92.5</b> (most likely ~80)</td><td>Our own estimate, not the judges'. The weakest point is evidence of real-world impact: no shelter has piloted CareFund yet.</td></tr>
@@ -227,15 +253,16 @@
     </div>
   </section>
 </main>
+<div class="mobile-bar" id="mobileBar" hidden><span id="mbText" class="sub"></span><button class="btn" type="button" id="mbGo">See forecast</button></div>
 
 <dialog id="checkout">
   <form method="dialog" id="checkoutForm">
     <h2 style="margin-top:0">Sponsor <span id="coName"></span></h2>
     <div class="sandbox">Sandbox checkout: no real money moves. In production this button opens the rescuer's own payment link.</div>
-    <label>Amount (RM)</label><input id="coAmount" type="number" min="1" max="5000" step="1" required>
-    <label>Display name (optional)</label><input id="coDisplay" maxlength="40" placeholder="Anonymous">
+    <label for="coAmount">Amount (RM)</label><input id="coAmount" type="number" min="1" max="5000" step="1" required>
+    <label for="coDisplay">Display name (optional)</label><input id="coDisplay" maxlength="40" placeholder="Anonymous">
     <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:var(--ink)"><input type="checkbox" id="coTip" style="width:auto"> Add RM 1 to support PetFinder.my, which keeps CareFund free (optional)</label>
-    <div class="hp" aria-hidden="true"><label>Website</label><input id="coWebsite" tabindex="-1" autocomplete="off"></div>
+    <div class="hp" aria-hidden="true"><label for="coWebsite">Website</label><input id="coWebsite" tabindex="-1" autocomplete="off"></div>
     <p id="coError" class="sub" style="color:var(--accent)"></p>
     <div class="right"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button> <button class="btn" id="coPay" value="pay">Confirm sandbox gift</button></div>
   </form>

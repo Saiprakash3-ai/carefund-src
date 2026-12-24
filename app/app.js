@@ -105,10 +105,10 @@
 
   function renderPhotos() {
     $("#photoGrid").innerHTML = photos.map((ph, i) => ph.scores
-      ? `<figure data-i="${i}" class="${i === coverIdx ? "cover" : ""}" title="Click to use as cover photo"><img src="${ph.preview}" alt="Pet photo ${i + 1}">
+      ? `<figure data-i="${i}" class="${i === coverIdx ? "cover" : ""}" title="Click to use as cover photo" tabindex="0" role="button" aria-pressed="${i === coverIdx}" aria-label="Photo ${i + 1}, appeal top ${Math.max(1, Math.round(100 - ph.scores.appealPct))}%${i === coverIdx ? ", current cover" : ". Press Enter to make it the cover"}"><img src="${ph.preview}" alt="Pet photo ${i + 1}">
           <button type="button" class="rm" data-rm="${i}" aria-label="Remove photo ${i + 1}">×</button>
           <figcaption>${i === coverIdx ? "★ Cover · " : ""}Appeal: top ${Math.max(1, Math.round(100 - ph.scores.appealPct))}%</figcaption></figure>`
-      : `<figure data-i="${i}"><div class="busy">${ph.error ? esc(ph.error) : CarePhoto.isReady() ? "Analysing…" : "Downloading photo model (about 44 MB, first time only)…"}</div><button type="button" class="rm" data-rm="${i}" aria-label="Remove photo ${i + 1}">×</button></figure>`).join("");
+      : `<figure data-i="${i}"><div class="busy" role="status"${ph.error ? ' data-err="1"' : ""}>${ph.error ? esc(ph.error) : CarePhoto.isReady() ? "Analysing…" : `Downloading photo model${dlPct >= 0 ? `: ${dlPct}%` : " (about 44 MB, first time only)…"}`}</div><button type="button" class="rm" data-rm="${i}" aria-label="Remove photo ${i + 1}">×</button></figure>`).join("");
     const b = bestIdx();
     $("#photoStatus").textContent = !photos.length ? "Add up to 6. CareFund scores each photo's appeal and picks the best cover."
       : b >= 0 && b !== coverIdx ? `Tip: photo ${b + 1} scores higher than your cover. Click it to make it the cover.`
@@ -139,10 +139,18 @@
   ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("drag"); }));
   ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("drag"); }));
   drop.addEventListener("drop", (e) => addPhotos(e.dataTransfer.files));
+  let dlPct = -1;
+  window.addEventListener("carephoto-progress", (e) => {
+    dlPct = Math.min(99, Math.round((e.detail.loaded / e.detail.total) * 100));
+    $$("#photoGrid .busy:not([data-err])").forEach((b) => { b.textContent = `Downloading photo model: ${dlPct}% (first time only, then cached)`; });
+  });
+  $("#photoGrid").addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("figure[data-i]")) { e.preventDefault(); e.target.click(); }
+  });
   $("#photoGrid").addEventListener("click", (e) => {
     const rmb = e.target.closest("[data-rm]");
     if (rmb) { const i = +rmb.dataset.rm; photos.splice(i, 1); if (coverIdx === i) coverIdx = bestIdx(); else if (coverIdx > i) coverIdx--; renderPhotos(); renderPlanner(); return; }
-    const f = e.target.closest("figure[data-i]"); if (f && photos[+f.dataset.i].scores) { coverIdx = +f.dataset.i; renderPhotos(); renderPlanner(); }
+    const f = e.target.closest("figure[data-i]"); if (f && photos[+f.dataset.i].scores) { coverIdx = +f.dataset.i; renderPhotos(); renderPlanner(); const nf = $(`#photoGrid figure[data-i="${coverIdx}"]`); if (nf) nf.focus(); }
   });
   function clearPhotos() { photos.length = 0; coverIdx = -1; renderPhotos(); }
 
@@ -171,6 +179,7 @@
     $("#fixes").innerHTML = r.fixes.length
       ? r.fixes.slice(0, 5).map((f) => `<div class="fix"><span>${esc(f.label)}<br><span class="sub">P(100+ days) → ${Math.round(f.pLong * 100)}%</span></span><b>−${Math.round(f.days)} days${f.saved > 0 ? ` · saves ${rm(f.saved)}` : ""}</b></div>`).join("")
       : `<p class="sub">No single change in this list shortens the forecast by more than half a day. This profile is already in good shape.</p>`;
+    $("#mbText").innerHTML = `<b>~${Math.round(p.expectedDays)} days</b> · goal <b>${rm(r.goal.total)}</b>`;
     return r;
   }
   form.addEventListener("input", (e) => { if (e.target.name === "Type") fillBreeds(+form.Type.value); renderPlanner(); });
@@ -206,9 +215,15 @@
 
   // ---------- tabs ----------
   function show(tab) {
-    $$("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
+    $$("nav button").forEach((b) => { const on = b.dataset.tab === tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
     $$("main > section").forEach((s) => { s.hidden = s.id !== "tab-" + tab; });
   }
+  $("nav").addEventListener("keydown", (e) => {
+    const tabs = $$("nav button"), i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    const j = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+    if (j === undefined) return;
+    e.preventDefault(); tabs[j].focus(); tabs[j].click();
+  });
   $("nav").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; show(b.dataset.tab); if (b.dataset.tab === "sponsor") renderSponsor(currentShare()); });
 
   // ---------- sponsor page (state lives in the URL hash) ----------
@@ -264,10 +279,12 @@
         <button class="btn" id="sponsorBtn" style="width:100%">Sponsor ${esc(name)}</button>
         ${s.l ? `<p class="note">Gifts go directly to the rescuer's ${esc(providerOf(s.l))} page (${esc(new URL(s.l).host)}). CareFund never holds money. Check the payee name there before you pay.</p>` : `<p class="sandbox mt">Sandbox mode: the rescuer hasn't added a payment link, so gifts are simulated and recorded only on this device.</p>`}
         <p class="note">If ${esc(name)} is adopted sooner than forecast, or the goal is passed, the rest pays for the next pet on the same shelter's list (CareFund's shelter triage ranks who needs it most).</p>
+        <h3>Spread the word</h3><div class="share-row" aria-label="Share this sponsor page"></div>
         <h3>Where the money goes</h3>
         <table>${r.goal.items.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${rm(v)}</td></tr>`).join("")}</table>
         ${ledger.length ? `<h3>Recent sponsors</h3><p class="sub">${ledger.slice(-5).reverse().map((g) => `${esc(g.name || "Anonymous")} · ${rm(g.amount)}`).join("<br>")}</p>` : ""}
       </div>`;
+    fillShareRows();
     let amount = tiers[1][0];
     $$(".tiers button").forEach((b) => b.onclick = () => { $$(".tiers button").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); amount = +b.dataset.amt; });
     $("#sponsorBtn").onclick = () => {
@@ -365,6 +382,41 @@
   const pick = (re) => { const k = Object.keys(mt).find((n) => re.test(n)); return k ? mt[k].qwk.toFixed(3) : "–"; };
   const jm = { main: pick(/CareFund/), lr: pick(/^logistic/), ug: pick(/ungrouped/) };
   document.querySelectorAll("#judging [data-m]").forEach((el) => { el.textContent = jm[el.dataset.m]; });
+
+  // ---------- sharing (WhatsApp is how most Malaysian rescuers spread the word) ----------
+  const SHARE_BTNS = `<button class="btn ghost" type="button" data-share="native" hidden>Share…</button>
+    <button class="btn ghost" type="button" data-share="wa">WhatsApp</button>
+    <button class="btn ghost" type="button" data-share="fb">Facebook</button>
+    <button class="btn ghost" type="button" data-share="tg">Telegram</button>
+    <button class="btn ghost" type="button" data-share="mail">Email</button>`;
+  function fillShareRows() {
+    $$(".share-row").forEach((row) => { if (!row.dataset.ready) { row.innerHTML = SHARE_BTNS; row.dataset.ready = "1"; } });
+    if (navigator.share) $$('[data-share="native"]').forEach((b) => { b.hidden = false; });
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-share]"); if (!b) return;
+    const inSponsor = !!b.closest("#tab-sponsor");
+    const share = inSponsor && activeShare ? activeShare : currentShare();
+    const url = inSponsor && /#s=/.test(location.hash) ? location.href : shareUrl(share);
+    const nm = String((share.p && share.p.Name) || "").trim() || "a rescue pet";
+    const text = `Help ${nm} until adoption day. Every ringgit goes to the rescuer:`;
+    const u = encodeURIComponent(url), t = encodeURIComponent(text);
+    const target = { wa: `https://wa.me/?text=${t}%20${u}`, fb: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
+                     tg: `https://t.me/share/url?url=${u}&text=${t}`, mail: `mailto:?subject=${encodeURIComponent("Help " + nm)}&body=${t}%0A%0A${u}` }[b.dataset.share];
+    if (b.dataset.share === "native") { try { await navigator.share({ title: "Help " + nm, text, url }); } catch { /* user cancelled */ } return; }
+    if (b.dataset.share === "mail") location.href = target; else window.open(target, "_blank", "noopener");
+  });
+  fillShareRows();
+
+  // ---------- mobile: keep the forecast one tap away while editing the long form ----------
+  let resultOffscreen = false;
+  const updateBar = () => { $("#mobileBar").hidden = !(resultOffscreen && !$("#tab-planner").hidden && $("#mbText").textContent); };
+  new IntersectionObserver(([en]) => { resultOffscreen = !en.isIntersecting; updateBar(); }).observe($("#result"));
+  $("nav").addEventListener("click", () => setTimeout(updateBar));
+  $("#mbGo").onclick = () => { $("#result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); $("#result").focus({ preventScroll: true }); };
+  $("#result").tabIndex = -1;
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
   // ---------- boot ----------
   loadPet(EXAMPLES[0].pet);

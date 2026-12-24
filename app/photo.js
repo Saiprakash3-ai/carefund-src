@@ -14,13 +14,31 @@
     });
   }
 
+  // Download the model ourselves so the page can show real progress (44 MB on a phone is the slowest step).
+  async function fetchWithProgress(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Could not download the photo model (HTTP " + res.status + "). Check your connection and try again.");
+    const total = +res.headers.get("content-length") || 44e6;
+    if (!res.body) return new Uint8Array(await res.arrayBuffer());
+    const reader = res.body.getReader(), parts = []; let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      parts.push(value); got += value.length;
+      root.dispatchEvent(new CustomEvent("carephoto-progress", { detail: { loaded: got, total: Math.max(total, got) } }));
+    }
+    const out = new Uint8Array(got); let o = 0;
+    for (const q of parts) { out.set(q, o); o += q.length; }
+    return out;
+  }
+
   function session(modelUrl) {
     if (!sessionPromise) {
       sessionPromise = (async () => {
         if (!root.ort) await loadScript(ORT_BASE + "ort.min.js");
         root.ort.env.wasm.wasmPaths = ORT_BASE;
         root.ort.env.wasm.numThreads = 1;      // works without cross-origin isolation headers on static hosts
-        const sess = await root.ort.InferenceSession.create(modelUrl, { executionProviders: ["wasm"] });
+        const bytes = await fetchWithProgress(modelUrl);
+        const sess = await root.ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
         ready = true; return sess;
       })().catch((e) => { sessionPromise = null; throw e; });
     }

@@ -1,0 +1,14 @@
+{
+  "name": "CareFund: fundraising for rescue pets",
+  "short_name": "CareFund",
+  "description": "Predict how long a rescue pet will wait, turn it into an honest fundraising goal, and share a sponsor page.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#a8461f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
