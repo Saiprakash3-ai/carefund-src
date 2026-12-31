@@ -1,0 +1,25 @@
+const fs=require("fs"),assert=require("node:assert/strict");
+const {estimate}=require("../app/impact.js");
+const checks=[];
+function check(name,fn){try{fn();checks.push({name,passed:true})}catch(e){checks.push({name,passed:false,error:e.message});process.exitCode=1}}
+const near=(a,b)=>assert(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+const m=x=>estimate(x).months[0];
+check("900 visitors, 2% conversion, one-time only: 18 gifts",()=>near(m({repeatShare:0}).payments,18));
+check("base gross RM1134",()=>near(m({repeatShare:0}).gross,1134));
+check("base net RM1111.50",()=>near(m({repeatShare:0}).net,1111.5));
+check("no fee approved-nonprofit scenario",()=>near(m({repeatShare:0,fee:0}).net,1134));
+check("RM1 fee scenario",()=>near(m({repeatShare:0,fee:1}).net,1116));
+check("zero conversion conserves hosting but no donations",()=>{const x=m({conversion:0});near(x.gross,0);near(x.net,0);near(x.hosting,5)});
+check("one-time/repeat cohorts not double counted",()=>near(m({repeatShare:100}).payments,18));
+check("full retention accumulates cohorts",()=>near(estimate({repeatShare:100,retention:100}).months[11].repeatDonors,216));
+check("zero retention leaves only monthly newcomers",()=>near(estimate({repeatShare:100,retention:0}).months[11].repeatDonors,18));
+check("negative conversion clipped",()=>near(m({conversion:-5}).gross,0));
+check("visitor denominator clipped at 900",()=>near(estimate({visitors:5000}).visitors,900));
+check("invalid numbers fall back",()=>near(estimate({visitors:"oops",gift:""}).visitors,900));
+check("fee cannot exceed gross",()=>near(m({gift:1,repeatShare:0,fee:100}).net,0));
+check("host fee not a deduction from gifts without agreement",()=>near(m({repeatShare:0,hosting:100}).net,1111.5));
+check("year equals sum of 12 months",()=>{const r=estimate();near(r.year.net,r.months.reduce((a,x)=>a+x.net,0))});
+const scenarios=[0,1,2,8].map(conversion=>({conversion, ...estimate({conversion,repeatShare:0})}));
+const repeat=estimate();
+const result={scope:"scenario arithmetic only; not donor observations or measured conversion",checks,scenarios,repeat};
+fs.mkdirSync("reports",{recursive:true});fs.writeFileSync("reports/v5_impact_results.json",JSON.stringify(result,null,2));console.log(checks.map(x=>`${x.passed?"PASS":"FAIL"} ${x.name}`).join("\n"),"\n",checks.filter(x=>x.passed).length,"/",checks.length);
