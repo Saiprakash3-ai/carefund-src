@@ -1,0 +1,56 @@
+{
+  "provenance": "Synthetic independent-binomial simulations only; no human evaluation, donor traffic, actual receipts, or actual impact. Rates are assumed, not fitted to CareFund. No clustering or attrition modeled; no statistical claim about actual CareFund effectiveness.",
+  "seed": 20261231,
+  "cases": [
+    {
+      "control_n": 3826,
+      "treatment_n": 3826,
+      "assumed_control_rate": 0.02,
+      "assumed_treatment_rate": 0.02,
+      "replicates": 20000,
+      "positive_interval_fraction": 0.0228,
+      "two_sided_rejection_fraction": 0.05015,
+      "interval_coverage_fraction": 0.94985
+    },
+    {
+      "control_n": 3826,
+      "treatment_n": 3826,
+      "assumed_control_rate": 0.02,
+      "assumed_treatment_rate": 0.03,
+      "replicates": 20000,
+      "positive_interval_fraction": 0.80655,
+      "two_sided_rejection_fraction": 0.80655,
+      "interval_coverage_fraction": 0.95005
+    },
+    {
+      "control_n": 100,
+      "treatment_n": 100,
+      "assumed_control_rate": 0.02,
+      "assumed_treatment_rate": 0.03,
+      "replicates": 20000,
+      "positive_interval_fraction": 0.03465,
+      "two_sided_rejection_fraction": 0.0375,
+      "interval_coverage_fraction": 0.9771
+    },
+    {
+      "control_n": 3826,
+      "treatment_n": 3826,
+      "assumed_control_rate": 0.005,
+      "assumed_treatment_rate": 0.01,
+      "replicates": 20000,
+      "positive_interval_fraction": 0.72265,
+      "two_sided_rejection_fraction": 0.72265,
+      "interval_coverage_fraction": 0.95425
+    },
+    {
+      "control_n": 3826,
+      "treatment_n": 2500,
+      "assumed_control_rate": 0.02,
+      "assumed_treatment_rate": 0.03,
+      "replicates": 20000,
+      "positive_interval_fraction": 0.7146,
+      "two_sided_rejection_fraction": 0.7146,
+      "interval_coverage_fraction": 0.95175
+    }
+  ]
+}

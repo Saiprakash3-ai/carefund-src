@@ -1,0 +1,14 @@
+{
+  "provenance": "Synthetic assumptions only; no real payments, measured donations, staff hours, or partner commitments.",
+  "net_rm": {
+    "900_visitors_low_conversion": 70.88,
+    "900_visitors_base": 1032.48,
+    "staff_time_stress_downside": -222.46,
+    "staff_time_stress_base": 739.15,
+    "225_visitors_downside": -16.03,
+    "no_incremental_uplift": -45,
+    "one_point_incremental_uplift": 493.74
+  },
+  "staff_time_stress_cost_rm": 338.33,
+  "months_at_900_unique_visitors_for_7652": 8.5
+}
