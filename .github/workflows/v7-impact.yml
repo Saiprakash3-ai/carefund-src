@@ -1,0 +1,30 @@
+name: CareFund V7 impact verification
+on:
+  push:
+    branches: [carefund-v7-impact]
+permissions:
+  contents: read
+jobs:
+  impact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Model, UX and V7 pilot regression
+        run: |
+          node tests/parity.test.js
+          node tests/v4_regression.test.js
+          node tests/v5_impact.test.js
+          node tests/v6_ux.test.js
+          node tests/v7_pilot.test.js
+      - name: Install Chromium test dependencies
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Browser pilot smoke and V6 UX regression
+        run: |
+          python tests/v7_browser_test.py
+          python tests/v6_browser_test.py chromium
