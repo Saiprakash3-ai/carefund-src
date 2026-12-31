@@ -1,0 +1,25 @@
+{
+  "provenance": "AI descriptive analysis of primary public external aggregate records. NOT CareFund-specific outcomes; no simulated data.",
+  "jpal_arms": {
+    "none": {
+      "reported_participation_pct": 3.1,
+      "reported_mean_gift_eur": 71.4,
+      "approx_eur_per_solicitation_from_rounded_aggregates": 2.2134
+    },
+    "EUR100": {
+      "reported_participation_pct": 2.8,
+      "reported_mean_gift_eur": 88.17,
+      "approx_eur_per_solicitation_from_rounded_aggregates": 2.46876
+    },
+    "EUR200": {
+      "reported_participation_pct": 2.3,
+      "reported_mean_gift_eur": 102.4,
+      "approx_eur_per_solicitation_from_rounded_aggregates": 2.3552
+    }
+  },
+  "benchmark_pct": {
+    "all_website_traffic": 1.1,
+    "donation_page": 8.0
+  },
+  "warning": "Separate denominators; do not use the 8% donation page benchmark for all traffic. J-PAL reports no significant return per mailing difference. Approximate products alone do not imply significance or transferable treatment effects."
+}

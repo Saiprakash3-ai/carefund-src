@@ -1,0 +1,11 @@
+source,cohort,measure,value,unit,url
+J-PAL-Adena,none,participation,3.1,percent,https://www.povertyactionlab.org/evaluation/use-nonbinding-contribution-suggestions-charitable-fundraising-scheme-germany
+J-PAL-Adena,none,mean_gift,71.4,EUR,https://www.povertyactionlab.org/evaluation/use-nonbinding-contribution-suggestions-charitable-fundraising-scheme-germany
+J-PAL-Adena,EUR100,participation,2.8,percent,https://www.povertyactionlab.org/evaluation/use-nonbinding-contribution-suggestions-charitable-fundraising-scheme-germany
+J-PAL-Adena,EUR100,mean_gift,88.17,EUR,https://www.povertyactionlab.org/evaluation/use-nonbinding-contribution-suggestions-charitable-fundraising-scheme-germany
+J-PAL-Adena,EUR200,participation,2.3,percent,https://www.povertyactionlab.org/evaluation/use-nonbinding-contribution-suggestions-charitable-fundraising-scheme-germany
+J-PAL-Adena,EUR200,mean_gift,102.4,EUR,https://www.povertyactionlab.org/evaluation/use-nonbinding-contribution-suggestions-charitable-fundraising-scheme-germany
+M+R 2025,animal_welfare_all_website_traffic,conversion,1.1,percent,https://mrbenchmarks.com/benchmarks2025_files/2025%2BM%2BR%2BBenchmarks.pdf#page=60
+M+R 2025,animal_welfare_donation_page,conversion,8,percent,https://mrbenchmarks.com/benchmarks2025_files/2025%2BM%2BR%2BBenchmarks.pdf#page=59
+SPCA Selangor 2024,2024,neutered,4340,animals,https://www.spca.org.my/wp-content/uploads/2025/04/SPCA_AR2024c.pdf#page=22
+SPCA Selangor 2024,Bargain Basement,funds_raised,13000,MYR,https://www.spca.org.my/wp-content/uploads/2025/04/SPCA_AR2024c.pdf#page=21
