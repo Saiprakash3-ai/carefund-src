@@ -1,0 +1,31 @@
+name: CareFund V6 UX verification
+on:
+  push:
+    branches: [carefund-v6-ux]
+permissions:
+  contents: read
+jobs:
+  ux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Model and scenario regression
+        run: |
+          node tests/parity.test.js
+          node tests/v4_regression.test.js
+          node tests/v5_impact.test.js
+          node tests/v6_ux.test.js
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Desktop, mobile widths, keyboard, sandbox, CSV, offline
+        run: python tests/v6_browser_test.py ${{ matrix.browser }}
