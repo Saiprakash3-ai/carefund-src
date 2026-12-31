@@ -1,0 +1,87 @@
+{
+  "scope": "local tests against existing exported model; no new training or real donations",
+  "checks": [
+    {
+      "name": "allow HTTPS provider links",
+      "passed": true
+    },
+    {
+      "name": "reject http://paypal.com",
+      "passed": true
+    },
+    {
+      "name": "reject https://paypal.com.evil.example",
+      "passed": true
+    },
+    {
+      "name": "reject https://paypal.com@evil.example",
+      "passed": true
+    },
+    {
+      "name": "reject https://paypal.com:444",
+      "passed": true
+    },
+    {
+      "name": "reject https://petfinder.my/",
+      "passed": true
+    },
+    {
+      "name": "reject javascript:alert(1)",
+      "passed": true
+    },
+    {
+      "name": "listing domain independently accepted",
+      "passed": true
+    },
+    {
+      "name": "only valid sandbox gifts",
+      "passed": true
+    },
+    {
+      "name": "sandbox total never used in external campaign",
+      "passed": true
+    },
+    {
+      "name": "corrupt storage handled",
+      "passed": true
+    },
+    {
+      "name": "CSV escaped \"=1+1\"",
+      "passed": true
+    },
+    {
+      "name": "CSV escaped \" +1\"",
+      "passed": true
+    },
+    {
+      "name": "CSV escaped \"@x\"",
+      "passed": true
+    },
+    {
+      "name": "CSV escaped \"-10\"",
+      "passed": true
+    },
+    {
+      "name": "CSV escaped \"\\tfoo\"",
+      "passed": true
+    },
+    {
+      "name": "CSV quote escaping",
+      "passed": true
+    },
+    {
+      "name": "150 actual exported demo profiles, finite normalized probabilities and totals",
+      "passed": true
+    },
+    {
+      "name": "quantity cap prevents nonfinite budget",
+      "passed": true
+    }
+  ],
+  "totals": {
+    "base": 110865,
+    "atRisk": 36,
+    "low": 89914,
+    "high": 200959
+  }
+}
