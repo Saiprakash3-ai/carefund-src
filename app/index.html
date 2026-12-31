@@ -91,6 +91,9 @@
     .kpis { grid-template-columns:1fr 1fr; } .kpi .big { font-size:21px; }
     .bars { grid-template-columns:96px 1fr 40px; }
   }
+  .card,.kpi,form .row>div { min-width:0; } .big,.note,.sub { overflow-wrap:anywhere; } .sort-btn,.pet-open { font:inherit; color:inherit; border:0; background:none; padding:6px; cursor:pointer; text-decoration:underline; } .sort-btn { font-weight:600; } .pet-open { font-weight:700; text-align:left; }
+  #shelterStatus[data-error=true] { color:#8a2216; } #appStatus:empty,#shelterStatus:empty { display:none; }
+  @media(max-width:480px){header,nav {padding-left:12px;padding-right:12px} main{padding-left:10px;padding-right:10px} .card{padding:12px} form .row {grid-template-columns:1fr} .tiers{grid-template-columns:1fr} .fix{flex-wrap:wrap} .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .kpi{padding:8px} .kpi .big{font-size:19px} .sponsor .hero{padding:14px} nav button{padding:10px 9px} #judging{overflow-x:auto} }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
 </style>
 </head>
@@ -107,6 +110,7 @@
   <button role="tab" id="tabbtn-about" aria-controls="tab-about" data-tab="about" aria-selected="false" tabindex="-1">How it works</button>
 </nav>
 <main id="main" tabindex="-1">
+  <p id="appStatus" role="status" aria-live="polite"></p>
   <!-- PLANNER -->
   <section id="tab-planner" role="tabpanel" aria-labelledby="tabbtn-planner">
     <div class="grid">
@@ -201,8 +205,9 @@
       <h2>Which pets need fundraising first?</h2>
       <p class="sub">Load your listings as CSV (PetFinder starter-data columns: Type, Name, Age, Breed1, Breed2, Gender, Color1–3, MaturitySize, FurLength, Vaccinated, Dewormed, Sterilized, Health, Quantity, Fee, State, PhotoAmt, VideoAmt, Description). Everything is scored on your device.</p>
       <div class="chips"><button class="btn" id="demoShelter" type="button">Load demo shelter (150 pets)</button>
-        <label class="btn ghost" style="margin:0;color:var(--accent)">Upload CSV<input type="file" id="csvFile" accept=".csv,text/csv" hidden></label>
+        <button class="btn ghost" type="button" id="csvPick">Upload CSV</button><input type="file" id="csvFile" accept=".csv,text/csv" hidden>
         <button class="btn ghost" id="exportCsv" type="button" disabled>Download ranked CSV</button></div>
+      <p id="shelterStatus" role="status" aria-live="polite"></p>
       <div id="shelterSummary" class="kpis mt"></div>
       <div style="overflow:auto" class="mt"><table id="shelterTable"></table></div>
       <p class="note">Demo pets are from the public PetFinder.my Adoption Prediction test set (starter data). Daily-cost assumptions come from the Pet planner tab.</p>
