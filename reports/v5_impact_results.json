@@ -1,0 +1,731 @@
+{
+  "scope": "scenario arithmetic only; not donor observations or measured conversion",
+  "checks": [
+    {
+      "name": "900 visitors, 2% conversion, one-time only: 18 gifts",
+      "passed": true
+    },
+    {
+      "name": "base gross RM1134",
+      "passed": true
+    },
+    {
+      "name": "base net RM1111.50",
+      "passed": true
+    },
+    {
+      "name": "no fee approved-nonprofit scenario",
+      "passed": true
+    },
+    {
+      "name": "RM1 fee scenario",
+      "passed": true
+    },
+    {
+      "name": "zero conversion conserves hosting but no donations",
+      "passed": true
+    },
+    {
+      "name": "one-time/repeat cohorts not double counted",
+      "passed": true
+    },
+    {
+      "name": "full retention accumulates cohorts",
+      "passed": true
+    },
+    {
+      "name": "zero retention leaves only monthly newcomers",
+      "passed": true
+    },
+    {
+      "name": "negative conversion clipped",
+      "passed": true
+    },
+    {
+      "name": "visitor denominator clipped at 900",
+      "passed": true
+    },
+    {
+      "name": "invalid numbers fall back",
+      "passed": true
+    },
+    {
+      "name": "fee cannot exceed gross",
+      "passed": true
+    },
+    {
+      "name": "host fee not a deduction from gifts without agreement",
+      "passed": true
+    },
+    {
+      "name": "year equals sum of 12 months",
+      "passed": true
+    }
+  ],
+  "scenarios": [
+    {
+      "conversion": 0,
+      "visitors": 900,
+      "donors": 0,
+      "months": [
+        {
+          "month": 1,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        },
+        {
+          "month": 2,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        },
+        {
+          "month": 3,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        },
+        {
+          "month": 4,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        },
+        {
+          "month": 5,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        },
+        {
+          "month": 6,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        },
+        {
+          "month": 7,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        },
+        {
+          "month": 8,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        },
+        {
+          "month": 9,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        },
+        {
+          "month": 10,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        },
+        {
+          "month": 11,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        },
+        {
+          "month": 12,
+          "newDonors": 0,
+          "repeatDonors": 0,
+          "payments": 0,
+          "gross": 0,
+          "fees": 0,
+          "net": 0,
+          "hosting": 5
+        }
+      ],
+      "year": {
+        "gross": 0,
+        "fees": 0,
+        "net": 0,
+        "hosting": 60
+      }
+    },
+    {
+      "conversion": 1,
+      "visitors": 900,
+      "donors": 9,
+      "months": [
+        {
+          "month": 1,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        },
+        {
+          "month": 2,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        },
+        {
+          "month": 3,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        },
+        {
+          "month": 4,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        },
+        {
+          "month": 5,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        },
+        {
+          "month": 6,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        },
+        {
+          "month": 7,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        },
+        {
+          "month": 8,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        },
+        {
+          "month": 9,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        },
+        {
+          "month": 10,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        },
+        {
+          "month": 11,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        },
+        {
+          "month": 12,
+          "newDonors": 9,
+          "repeatDonors": 0,
+          "payments": 9,
+          "gross": 567,
+          "fees": 11.25,
+          "net": 555.75,
+          "hosting": 5
+        }
+      ],
+      "year": {
+        "gross": 6804,
+        "fees": 135,
+        "net": 6669,
+        "hosting": 60
+      }
+    },
+    {
+      "conversion": 2,
+      "visitors": 900,
+      "donors": 18,
+      "months": [
+        {
+          "month": 1,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        },
+        {
+          "month": 2,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        },
+        {
+          "month": 3,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        },
+        {
+          "month": 4,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        },
+        {
+          "month": 5,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        },
+        {
+          "month": 6,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        },
+        {
+          "month": 7,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        },
+        {
+          "month": 8,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        },
+        {
+          "month": 9,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        },
+        {
+          "month": 10,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        },
+        {
+          "month": 11,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        },
+        {
+          "month": 12,
+          "newDonors": 18,
+          "repeatDonors": 0,
+          "payments": 18,
+          "gross": 1134,
+          "fees": 22.5,
+          "net": 1111.5,
+          "hosting": 5
+        }
+      ],
+      "year": {
+        "gross": 13608,
+        "fees": 270,
+        "net": 13338,
+        "hosting": 60
+      }
+    },
+    {
+      "conversion": 8,
+      "visitors": 900,
+      "donors": 72,
+      "months": [
+        {
+          "month": 1,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        },
+        {
+          "month": 2,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        },
+        {
+          "month": 3,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        },
+        {
+          "month": 4,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        },
+        {
+          "month": 5,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        },
+        {
+          "month": 6,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        },
+        {
+          "month": 7,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        },
+        {
+          "month": 8,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        },
+        {
+          "month": 9,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        },
+        {
+          "month": 10,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        },
+        {
+          "month": 11,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        },
+        {
+          "month": 12,
+          "newDonors": 72,
+          "repeatDonors": 0,
+          "payments": 72,
+          "gross": 4536,
+          "fees": 90,
+          "net": 4446,
+          "hosting": 5
+        }
+      ],
+      "year": {
+        "gross": 54432,
+        "fees": 1080,
+        "net": 53352,
+        "hosting": 60
+      }
+    }
+  ],
+  "repeat": {
+    "visitors": 900,
+    "donors": 18,
+    "months": [
+      {
+        "month": 1,
+        "newDonors": 18,
+        "repeatDonors": 1.8,
+        "payments": 18,
+        "gross": 1110.6,
+        "fees": 22.5,
+        "net": 1088.1,
+        "hosting": 5
+      },
+      {
+        "month": 2,
+        "newDonors": 18,
+        "repeatDonors": 3.42,
+        "payments": 19.619999999999997,
+        "gross": 1191.6,
+        "fees": 24.525,
+        "net": 1167.0749999999998,
+        "hosting": 5
+      },
+      {
+        "month": 3,
+        "newDonors": 18,
+        "repeatDonors": 4.878,
+        "payments": 21.078,
+        "gross": 1264.5,
+        "fees": 26.3475,
+        "net": 1238.1525,
+        "hosting": 5
+      },
+      {
+        "month": 4,
+        "newDonors": 18,
+        "repeatDonors": 6.1902,
+        "payments": 22.3902,
+        "gross": 1330.11,
+        "fees": 27.98775,
+        "net": 1302.12225,
+        "hosting": 5
+      },
+      {
+        "month": 5,
+        "newDonors": 18,
+        "repeatDonors": 7.37118,
+        "payments": 23.57118,
+        "gross": 1389.1589999999999,
+        "fees": 29.463974999999998,
+        "net": 1359.695025,
+        "hosting": 5
+      },
+      {
+        "month": 6,
+        "newDonors": 18,
+        "repeatDonors": 8.434062,
+        "payments": 24.634062,
+        "gross": 1442.3031,
+        "fees": 30.7925775,
+        "net": 1411.5105225,
+        "hosting": 5
+      },
+      {
+        "month": 7,
+        "newDonors": 18,
+        "repeatDonors": 9.390655800000001,
+        "payments": 25.5906558,
+        "gross": 1490.1327899999999,
+        "fees": 31.988319750000002,
+        "net": 1458.1444702499998,
+        "hosting": 5
+      },
+      {
+        "month": 8,
+        "newDonors": 18,
+        "repeatDonors": 10.251590220000002,
+        "payments": 26.45159022,
+        "gross": 1533.179511,
+        "fees": 33.064487775,
+        "net": 1500.115023225,
+        "hosting": 5
+      },
+      {
+        "month": 9,
+        "newDonors": 18,
+        "repeatDonors": 11.026431198000003,
+        "payments": 27.226431198,
+        "gross": 1571.9215599,
+        "fees": 34.0330389975,
+        "net": 1537.8885209025,
+        "hosting": 5
+      },
+      {
+        "month": 10,
+        "newDonors": 18,
+        "repeatDonors": 11.723788078200004,
+        "payments": 27.923788078200005,
+        "gross": 1606.7894039100001,
+        "fees": 34.904735097750006,
+        "net": 1571.88466881225,
+        "hosting": 5
+      },
+      {
+        "month": 11,
+        "newDonors": 18,
+        "repeatDonors": 12.351409270380005,
+        "payments": 28.551409270380006,
+        "gross": 1638.1704635190001,
+        "fees": 35.689261587975004,
+        "net": 1602.4812019310252,
+        "hosting": 5
+      },
+      {
+        "month": 12,
+        "newDonors": 18,
+        "repeatDonors": 12.916268343342006,
+        "payments": 29.116268343342007,
+        "gross": 1666.4134171671003,
+        "fees": 36.39533542917751,
+        "net": 1630.0180817379228,
+        "hosting": 5
+      }
+    ],
+    "year": {
+      "gross": 17234.8792454961,
+      "fees": 367.6919811374026,
+      "net": 16867.187264358698,
+      "hosting": 60
+    }
+  }
+}
