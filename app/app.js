@@ -38,7 +38,7 @@
   function classDays(c) { const d = model.class_days.slice(); d[4] = c.longDays; return d; }
 
   function fundingGoal(pet, pred, c) {
-    const qty = Math.max(1, Number(pet.Quantity) || 1), items = [];
+    const qty = Math.min(20, Math.max(1, Number(pet.Quantity) || 1)), items = [];
     const care = pred.expectedDays * c.daily * qty;
     items.push([`Care for ~${Math.round(pred.expectedDays)} days × ${qty}`, care]);
     if (+pet.Vaccinated === 2) items.push(["Vaccination", c.cVacc * qty]);
@@ -56,7 +56,7 @@
     r.pred.proba.forEach((v, i) => { cdf += v; if (lo < 0 && cdf >= iv.a80 - 1e-9) lo = i; if (hi < 0 && cdf >= 1 - iv.a80 - 1e-9) hi = i; });
     lo = Math.max(0, lo); hi = hi < 0 ? 4 : hi;
     const dLo = iv.band_lo[lo], dHi = hi === 4 ? c.longDays : iv.band_hi[hi];
-    const perDay = c.daily * Math.max(1, Number(r.pet.Quantity) || 1), fixed = r.goal.total - r.pred.expectedDays * perDay;
+    const perDay = c.daily * Math.min(20, Math.max(1, Number(r.pet.Quantity) || 1)), fixed = r.goal.total - r.pred.expectedDays * perDay;
     return { dLo, dHi, gLo: fixed + dLo * perDay, gHi: fixed + dHi * perDay, cov: iv.cov80 };
   }
 
@@ -69,7 +69,7 @@
 
   function suggestFixes(pet, pred, opts, c) {
     const f = model.features, x = pred.x, get = (n) => x[f.indexOf(n)];
-    const qty = Math.max(1, +pet.Quantity || 1), out = [];
+    const qty = Math.min(20, Math.max(1, +pet.Quantity || 1)), out = [];
     const tryFix = (label, override, extraCost = 0) => {
       const p = CareModel.predict(model, pet, { ...opts, override });
       const days = pred.expectedDays - p.expectedDays;
@@ -159,7 +159,7 @@
     const b = bestIdx();
     if (cover && b >= 0 && b !== coverIdx) {
       const alt = score(pet, c, photos[b].scores), days = p.expectedDays - alt.pred.expectedDays;
-      if (days >= 0.5) r.fixes.unshift({ label: `Use photo ${b + 1} as the cover photo`, days, saved: days * c.daily * Math.max(1, +pet.Quantity || 1), pLong: alt.pred.pLong });
+      if (days >= 0.5) r.fixes.unshift({ label: `Use photo ${b + 1} as the cover photo`, days, saved: days * c.daily * Math.min(20, Math.max(1, +pet.Quantity || 1)), pLong: alt.pred.pLong });
     }
     const tone = p.pLong >= 0.45 ? "" : p.pLong >= 0.25 ? "mid" : "ok";
     $("#result").innerHTML = `
@@ -169,7 +169,7 @@
         <div class="kpi"><div class="sub">Chance still waiting at day 100</div><div class="big">${Math.round(p.pLong * 100)}%</div></div>
         <div class="kpi"><div class="sub">Fundraising goal</div><div class="big">${rm(r.goal.total)}</div></div>
       </div>
-      ${(() => { const w = waitRange(r, c); return w ? `<p class="sub">80% likely range: <b>${w.dLo}–${w.dHi} days</b>, goal ${rm(w.gLo)}–${rm(w.gHi)}. Checked on held-out rescuers: ${(w.cov * 100).toFixed(1)}% of pets fell inside.</p>` : ""; })()}
+      ${(() => { const w = waitRange(r, c); return w ? `<p class="sub">80% likely range: <b>${w.dLo}–${w.dHi} days</b>, goal ${rm(w.gLo)}–${rm(w.gHi)}. Held-out adoption-band coverage: ${(w.cov * 100).toFixed(1)}%. If the upper band is open-ended, its day cap is a budgeting assumption, not a measured maximum.</p>` : ""; })()}
       <p class="mt">Most likely band: <span class="pill ${tone}">${BANDS[p.cls]}</span>
         <span class="sub"> · ${cover ? `uses cover photo (appeal: top ${Math.max(1, Math.round(100 - cover.scores.appealPct))}%)` : "no photo: add one for a sharper forecast"}</span></p>
       <div class="bars">${p.proba.map((v, i) => `<span>${BANDS[i]}</span><div class="bar"><i style="width:${(v * 100).toFixed(1)}%"></i></div><span class="right">${Math.round(v * 100)}%</span>`).join("")}</div>
@@ -231,8 +231,8 @@
   const dec = (s) => { const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/")); return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)))); };
   // Anti-scam: money may only go to a known payment provider, and the optional listing link only to PetFinder.my.
   const PAY_HOSTS = { "billplz.com": "Billplz", "toyyibpay.com": "ToyyibPay", "senangpay.my": "senangPay", "stripe.com": "Stripe",
-                      "paypal.com": "PayPal", "paypal.me": "PayPal", "petfinder.my": "PetFinder.my" };
-  const hostOf = (u, list) => { try { const x = new URL(u); if (x.protocol !== "https:" || x.username || x.password) return "";
+                      "paypal.com": "PayPal", "paypal.me": "PayPal" };
+  const hostOf = (u, list) => { try { const x = new URL(u); if (x.protocol !== "https:" || x.username || x.password || x.port) return "";
     const d = Object.keys(list).find((k) => x.hostname === k || x.hostname.endsWith("." + k)); return d ? x.href : ""; } catch { return ""; } };
   const safeLink = (u) => hostOf(u, PAY_HOSTS);
   const safeListing = (u) => hostOf(u, { "petfinder.my": 1 });
@@ -254,7 +254,10 @@
 
   let sponsorOpenedAt = 0, activeShare = null;
   const ledgerKey = (s) => "cf_ledger_" + enc([s.p.Name, s.p.Type, s.p.Age, s.p.Description.slice(0, 80)]).slice(0, 40);
-  const getLedger = (s) => { try { return JSON.parse(localStorage.getItem(ledgerKey(s))) || []; } catch { return []; } };
+  // Browser storage is never evidence of a real payment.
+  const readArray = (key) => { try { const x = JSON.parse(localStorage.getItem(key)); return Array.isArray(x) ? x : []; } catch { return []; } };
+  const writeArray = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+  const getLedger = (s) => s.l ? [] : readArray(ledgerKey(s)).filter(g => g && g.sandbox === true && Number.isInteger(g.amount) && g.amount >= 1 && g.amount <= 5000);
 
   function renderSponsor(s) {
     activeShare = s; sponsorOpenedAt = Date.now();
@@ -269,27 +272,30 @@
         <div class="sub">${esc(stateName.get(+pet.State) || "Malaysia")} · ${esc(breed)} · ${+pet.Age >= 12 ? Math.floor(+pet.Age / 12) + " yr" : esc(pet.Age) + " mo"}</div>
         <h2 style="font-size:26px;margin:4px 0">Help ${esc(name)} until adoption day</h2>
         <p>Based on this pet's profile${ph ? " and photo" : ""}, compared with 14,993 past adoptions, ${esc(name)} is likely to wait <b>~${Math.round(r.pred.expectedDays)} days</b> for a home${(() => { const w = waitRange(r, c); return w ? ` (80% range ${w.dLo}–${w.dHi} days)` : ""; })()}. Your gift covers food, shelter and vet care until then.</p>
-        <div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div>
-        <p class="sub">${rm(raised)} of ${rm(r.goal.total)} goal · ${ledger.length} sponsor${ledger.length === 1 ? "" : "s"}${raised >= r.goal.total ? " · <b>goal reached, thank you!</b>" : ""}</p>
+        ${s.l ? '<p class="note">Payment totals are not verified by CareFund. Check receipts and campaign progress with the rescuer or payment provider.</p>' : `<div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div><p class="sub">Simulated on this device: ${rm(raised)} of ${rm(r.goal.total)} goal · ${ledger.length} test gift(s)</p>`}
         ${s.u ? `<p class="sub">✓ <a href="${esc(s.u)}" target="_blank" rel="noopener">See ${esc(name)}'s official PetFinder.my listing</a> to check the pet and rescuer are real.</p>` : ""}
       </div>
       <div class="card mt">
         <p style="white-space:pre-wrap">${esc(pet.Description || "")}</p>
         <div class="tiers">${tiers.map(([a, t], i) => `<button type="button" data-amt="${a}" aria-pressed="${i === 1}"><b>${rm(a)}</b><span class="sub">${esc(t)}</span></button>`).join("")}</div>
         <button class="btn" id="sponsorBtn" style="width:100%">Sponsor ${esc(name)}</button>
-        ${s.l ? `<p class="note">Gifts go directly to the rescuer's ${esc(providerOf(s.l))} page (${esc(new URL(s.l).host)}). CareFund never holds money. Check the payee name there before you pay.</p>` : `<p class="sandbox mt">Sandbox mode: the rescuer hasn't added a payment link, so gifts are simulated and recorded only on this device.</p>`}
-        <p class="note">If ${esc(name)} is adopted sooner than forecast, or the goal is passed, the rest pays for the next pet on the same shelter's list (CareFund's shelter triage ranks who needs it most).</p>
+        ${s.l ? `<p class="note">Gifts go directly to the rescuer's ${esc(providerOf(s.l))} page (${esc(new URL(s.l).host)}). CareFund never holds money. Check the recipient, amount and currency on the provider page. A listed domain does not verify the rescuer's identity.</p>` : `<p class="sandbox mt">Sandbox mode: the rescuer hasn't added a payment link, so gifts are simulated and recorded only on this device.</p>`}
+        <p class="note">Proposed surplus policy: if ${esc(name)} is adopted sooner or the goal is reached, the rescuer may use surplus for another pet only when disclosed and agreed by the donor. Confirm the shelter's policy before paying.</p>
         <h3>Spread the word</h3><div class="share-row" aria-label="Share this sponsor page"></div>
         <h3>Where the money goes</h3>
         <table>${r.goal.items.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${rm(v)}</td></tr>`).join("")}</table>
-        ${ledger.length ? `<h3>Recent sponsors</h3><p class="sub">${ledger.slice(-5).reverse().map((g) => `${esc(g.name || "Anonymous")} · ${rm(g.amount)}`).join("<br>")}</p>` : ""}
+        ${ledger.length ? `<h3>Recent simulated gifts</h3><p class="sub">${ledger.slice(-5).reverse().map((g) => `${esc(g.name || "Anonymous")} · ${rm(g.amount)}`).join("<br>")}</p>` : ""}
       </div>`;
     fillShareRows();
     let amount = tiers[1][0];
     $$(".tiers button").forEach((b) => b.onclick = () => { $$(".tiers button").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); amount = +b.dataset.amt; });
     $("#sponsorBtn").onclick = () => {
       $("#coName").textContent = name; $("#coAmount").value = amount; $("#coError").textContent = ""; $("#coWebsite").value = ""; $("#coTip").checked = false;
-      $("#coTip").parentElement.hidden = !!s.l;          // tip is a separate PetFinder.my payment; simulated in sandbox only
+      $("#coTip").parentElement.hidden = !!s.l;
+      $("#coAmount").hidden = !!s.l; $("#coAmount").required = !s.l;
+      $("#coAmount").previousElementSibling.hidden = !!s.l;
+      $("#coDisplay").hidden = !!s.l; $("#coDisplay").previousElementSibling.hidden = !!s.l;
+      $("#checkoutNotice").textContent = s.l ? "External payment: no amount is prefilled or verified by CareFund. Confirm recipient and gift amount on the provider page." : "Sandbox checkout: no real money moves.";          // tip is a separate PetFinder.my payment; simulated in sandbox only
       $("#coPay").textContent = s.l ? "Continue to payment page" : "Confirm sandbox gift";
       $("#checkout").showModal();
     };
@@ -302,19 +308,19 @@
     const amt = Number($("#coAmount").value);
     if ($("#coWebsite").value) return err("Something went wrong. Please try again.");         // bots fill hidden fields
     if (Date.now() - sponsorOpenedAt < 4000) return err("Please take a moment to read about the pet first.");
-    if (!Number.isInteger(amt) || amt < 1 || amt > 5000) return err("Enter a whole amount between RM 1 and RM 5,000.");
+    if (!activeShare.l && (!Number.isInteger(amt) || amt < 1 || amt > 5000)) return err("Enter a whole amount between RM 1 and RM 5,000.");
     const hourAgo = Date.now() - 3600e3;
-    const recent = JSON.parse(localStorage.getItem("cf_rate") || "[]").filter((t) => t > hourAgo);
+    const recent = readArray("cf_rate").filter((t) => Number.isFinite(t) && t > hourAgo);
     if (recent.length >= 5) return err("Gift limit reached for this hour. Thank you for your generosity!");
-    localStorage.setItem("cf_rate", JSON.stringify([...recent, Date.now()]));
+    if (!writeArray("cf_rate", [...recent, Date.now()])) return err("Browser storage unavailable: cannot safely record this action.");
     if (activeShare.l) { window.open(activeShare.l, "_blank", "noopener"); return; }
     const ledger = getLedger(activeShare);
     ledger.push({ amount: amt, name: $("#coDisplay").value.trim().slice(0, 40), t: Date.now(), sandbox: true });
     if ($("#coTip").checked) {                           // platform tip goes to PetFinder.my, never to the pet's goal
-      const tips = JSON.parse(localStorage.getItem("cf_platform_tips") || "[]"); tips.push({ amount: 1, t: Date.now(), sandbox: true });
-      localStorage.setItem("cf_platform_tips", JSON.stringify(tips));
+      const tips = readArray("cf_platform_tips"); tips.push({ amount: 1, t: Date.now(), sandbox: true });
+      writeArray("cf_platform_tips", tips);
     }
-    localStorage.setItem(ledgerKey(activeShare), JSON.stringify(ledger));
+    if (!writeArray(ledgerKey(activeShare), ledger)) return err("Browser storage unavailable: gift was not recorded.");
     setTimeout(() => renderSponsor(activeShare), 0);
   });
 
@@ -346,7 +352,7 @@
     $("#shelterSummary").innerHTML = `
       <div class="kpi"><div class="sub">Total fundraising need</div><div class="big">${rm(total)}</div></div>
       <div class="kpi"><div class="sub">Pets at high risk of a 100+ day stay</div><div class="big">${atRisk} / ${rows.length}</div></div>
-      <div class="kpi"><div class="sub">Care cost avoidable by best profile fix</div><div class="big">${rm(fixable)}</div></div>`;
+      <div class="kpi"><div class="sub">Model-estimated savings (not causal)</div><div class="big">${rm(fixable)}</div></div>`;
     const th = (k, t, cls = "") => `<th class="${cls}" data-sort="${k}">${t}${sortKey === k ? (sortDir < 0 ? " ↓" : " ↑") : ""}</th>`;
     $("#shelterTable").innerHTML = `<thead><tr><th>Pet</th>${th("pLong", "P(100+ days)", "num")}${th("days", "Exp. days", "num")}${th("goal", "Goal", "num")}${th("gain", "Best fix", "")}</tr></thead><tbody>` +
       rows.slice(0, 300).map((x) => { const p = x.r.pet, f = x.r.fixes[0];
@@ -365,10 +371,10 @@
     catch (err) { alert("Could not read CSV: " + err.message); }
   };
   $("#exportCsv").onclick = () => {
-    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const q = (v) => { let str = String(v ?? ""); if (/^[\s]*[=+@-]|^[\t\r\n]/.test(str)) str = "'" + str; return `"${str.replace(/"/g, '""')}"`; };
     const lines = [["Name", "Type", "Age", "P_100plus_days", "expected_days", "goal_RM", "best_fix", "fix_days_saved"].join(",")]
       .concat(shelterRows.slice().sort((a, b) => b.goal - a.goal).map((x) => { const p = x.r.pet, f = x.r.fixes[0];
-        return [q(p.Name), +p.Type === 2 ? "cat" : "dog", p.Age, x.pLong.toFixed(3), x.days.toFixed(1), Math.round(x.goal), q(f ? f.label : ""), f ? f.days.toFixed(1) : 0].join(","); }));
+        return [q(p.Name), +p.Type === 2 ? "cat" : "dog", q(p.Age), x.pLong.toFixed(3), x.days.toFixed(1), Math.round(x.goal), q(f ? f.label : ""), f ? f.days.toFixed(1) : 0].join(","); }));
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })), download: "carefund_ranked.csv" });
     a.click(); URL.revokeObjectURL(a.href);
   };
@@ -399,7 +405,7 @@
     const share = inSponsor && activeShare ? activeShare : currentShare();
     const url = inSponsor && /#s=/.test(location.hash) ? location.href : shareUrl(share);
     const nm = String((share.p && share.p.Name) || "").trim() || "a rescue pet";
-    const text = `Help ${nm} until adoption day. Every ringgit goes to the rescuer:`;
+    const text = `Help ${nm} until adoption day. Check the recipient and payment details, or try the sandbox demo:`;
     const u = encodeURIComponent(url), t = encodeURIComponent(text);
     const target = { wa: `https://wa.me/?text=${t}%20${u}`, fb: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
                      tg: `https://t.me/share/url?url=${u}&text=${t}`, mail: `mailto:?subject=${encodeURIComponent("Help " + nm)}&body=${t}%0A%0A${u}` }[b.dataset.share];
@@ -420,11 +426,12 @@
 
   // ---------- boot ----------
   loadPet(EXAMPLES[0].pet);
-  const m = location.hash.match(/^#s=([\w-]+)/);
+  const m = location.hash.match(/^#s=([\w-]{1,100000})$/);
   if (m) {
     try {
       const s = dec(m[1]);
-      if (s && s.p) {
+      if (s && s.p && typeof s.p === "object" && !Array.isArray(s.p)) {
+        s.p.Name = String(s.p.Name || "").slice(0, 100); s.p.Description = String(s.p.Description || "").slice(0, 1500);
         s.l = safeLink(s.l || ""); s.u = safeListing(s.u || "");
         // Only accept a well-formed photo block: finite scores and a small inline JPEG
         const ph = s.ph;
