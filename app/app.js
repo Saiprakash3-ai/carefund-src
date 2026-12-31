@@ -10,10 +10,11 @@
     "Vaccinated", "Dewormed", "Sterilized", "Health", "Quantity", "Fee", "State", "PhotoAmt", "VideoAmt", "Description"];
   const COST_FIELDS = ["daily", "longDays", "cVacc", "cDeworm", "cSter", "cInjury"];
 
-  const [model, labels] = await Promise.all([fetch("model/model.json", { cache: "no-cache" }).then((r) => r.json()), fetch("model/labels.json").then((r) => r.json())]);
+  const [model, labels] = await Promise.all([fetch("model/model.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw Error("Model unavailable"); return r.json(); }), fetch("model/labels.json").then((r) => { if (!r.ok) throw Error("Labels unavailable"); return r.json(); })]);
   const breedName = new Map(labels.breeds.map(([id, , n]) => [id, n]));
   const stateName = new Map(labels.states.map(([id, n]) => [id, n]));
   const form = $("#petForm");
+  form.addEventListener("submit", e => e.preventDefault());
 
   // ---------- selects ----------
   function fillBreeds(type, keep) {
@@ -91,14 +92,14 @@
   const readPet = () => { const p = {}; PET_FIELDS.forEach((k) => { if (form[k]) p[k] = form[k].value; }); p.Breed2 = 0; p.Color3 = 0; return p; };
   function clampInputs() {
     $$("input[type=number]", form).forEach((i) => {
-      if (i.value === "") return;
+      if (i.value === "") { i.value = i.defaultValue || i.min || "0"; return; }
       const v = Number(i.value), lo = Number(i.min), hi = i.max === "" ? Infinity : Number(i.max);
       if (!Number.isFinite(v)) i.value = i.min || 0; else if (v < lo) i.value = lo; else if (v > hi) i.value = hi;
     });
   }
 
   // ---------- photos (scored on-device) ----------
-  const photos = []; let coverIdx = -1;
+  const photos = []; let coverIdx = -1, photoGeneration = 0;
   const MAX_PHOTOS = 6;
   const coverPhoto = () => (coverIdx >= 0 && photos[coverIdx] && photos[coverIdx].scores ? photos[coverIdx] : null);
   const bestIdx = () => photos.reduce((b, ph, i) => (ph.scores && (b < 0 || ph.scores.appeal > photos[b].scores.appeal) ? i : b), -1);
@@ -116,19 +117,23 @@
   }
 
   async function addPhotos(files) {
-    const list = [...files].slice(0, MAX_PHOTOS - photos.length);
+    const generation = photoGeneration;
+    const list = [...files].filter(f => /^image\//.test(f.type) && f.size <= 20e6).slice(0, MAX_PHOTOS - photos.length);
+    if (!list.length) { $("#photoStatus").textContent = "Choose JPEG, PNG or another supported image under 20 MB (up to 6 images)."; return; }
     if (!list.length) return;
     const autoCover = coverIdx < 0;
     for (const file of list) {
+      if (generation !== photoGeneration || photos.length >= MAX_PHOTOS) break;
       const ph = { scores: null }; photos.push(ph); renderPhotos();
       try {
         const out = await CarePhoto.embed(model, file);
         Object.assign(ph, out, { scores: CareModel.photoScores(model, out.embedding) });
       } catch (e) { ph.error = /load|fetch|network/i.test(String(e.message)) ? "Photo model couldn't load (offline?)" : String(e.message || e).slice(0, 80); }
-      if (!photos.includes(ph)) continue;                     // removed while analysing
+      if (generation !== photoGeneration || !photos.includes(ph)) continue;                     // removed while analysing
       if (autoCover && ph.scores) coverIdx = bestIdx();
       renderPhotos(); renderPlanner();
     }
+    if (generation !== photoGeneration) return;
     const pc = form.PhotoAmt;
     if (+pc.value < photos.filter((p) => p.scores).length) pc.value = photos.filter((p) => p.scores).length;
     renderPlanner();
@@ -152,7 +157,7 @@
     if (rmb) { const i = +rmb.dataset.rm; photos.splice(i, 1); if (coverIdx === i) coverIdx = bestIdx(); else if (coverIdx > i) coverIdx--; renderPhotos(); renderPlanner(); return; }
     const f = e.target.closest("figure[data-i]"); if (f && photos[+f.dataset.i].scores) { coverIdx = +f.dataset.i; renderPhotos(); renderPlanner(); const nf = $(`#photoGrid figure[data-i="${coverIdx}"]`); if (nf) nf.focus(); }
   });
-  function clearPhotos() { photos.length = 0; coverIdx = -1; renderPhotos(); }
+  function clearPhotos() { photoGeneration++; photos.length = 0; coverIdx = -1; renderPhotos(); }
 
   function renderPlanner() {
     const pet = readPet(), c = readCosts(form), cover = coverPhoto(), r = score(pet, c, cover && cover.scores), p = r.pred;
@@ -196,18 +201,20 @@
   ];
   function loadPet(pet) {
     clearPhotos();
-    form.Type.value = String(pet.Type ?? 1); fillBreeds(+form.Type.value, pet.Breed1);
+    PET_FIELDS.forEach(k => { if (form[k] && k !== "Type") { const el = form[k]; if (el.tagName === "SELECT") el.selectedIndex = 0; else el.value = el.defaultValue || ""; } });
+    form.Type.value = String(+pet.Type === 2 ? 2 : 1); fillBreeds(+form.Type.value, pet.Breed1);
     PET_FIELDS.forEach((k) => { if (form[k] && k !== "Type" && pet[k] !== undefined) form[k].value = String(pet[k]); });
     if (![...form.Breed1.options].some((o) => o.value === String(pet.Breed1))) form.Breed1.value = "307";
-    renderPlanner();
+    clampInputs(); renderPlanner();
   }
   $("#examples").innerHTML = EXAMPLES.map((e, i) => `<button type="button" class="btn ghost" data-ex="${i}">${esc(e.label)}</button>`).join("");
   $("#examples").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-ex]"); if (!b) return;
-    const ex = EXAMPLES[+b.dataset.ex]; loadPet(ex.pet);
+    const ex = EXAMPLES[+b.dataset.ex]; loadPet(ex.pet); const generation = photoGeneration;
     if (ex.photos) {
       try {
         const blobs = await Promise.all(ex.photos.map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.blob(); })));
+        if (generation !== photoGeneration) return;
         await addPhotos(blobs.map((bl, i) => new File([bl], `sample-${i}.jpg`, { type: "image/jpeg" })));
       } catch { /* sample photos are optional */ }
     }
@@ -224,7 +231,7 @@
     if (j === undefined) return;
     e.preventDefault(); tabs[j].focus(); tabs[j].click();
   });
-  $("nav").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; show(b.dataset.tab); if (b.dataset.tab === "sponsor") renderSponsor(currentShare()); });
+  $("nav").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; show(b.dataset.tab); if (b.dataset.tab === "sponsor") renderSponsor(location.hash.startsWith("#s=") && activeShare ? activeShare : currentShare()); });
 
   // ---------- sponsor page (state lives in the URL hash) ----------
   const enc = (o) => { const b = new TextEncoder().encode(JSON.stringify(o)); let s = ""; b.forEach((x) => { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
@@ -337,8 +344,20 @@
       else cell += ch;
     }
     if (cell || row.length) { row.push(cell); rows.push(row); }
-    const head = rows.shift().map((h) => h.trim());
-    return rows.filter((r) => r.some((c) => c.trim())).map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
+    if (q) throw new Error("Unclosed quoted field");
+    if (!rows.length) throw new Error("CSV is empty");
+    const head = rows.shift().map((h) => h.trim().replace(/^\uFEFF/, ""));
+    if (new Set(head).size !== head.length || !head.includes("Type") || !head.includes("Age")) throw new Error("CSV needs unique column names including Type and Age");
+    const records = rows.filter(r => r.some(c => c.trim()));
+    if (!records.length) throw new Error("No pet rows found");
+    if (records.length > 5000) throw new Error("Maximum 5,000 pet rows; split your CSV into smaller files");
+    return records.map((r, i) => {
+      if (r.length !== head.length) throw new Error("Column count mismatch in data row " + (i+1));
+      const p = Object.fromEntries(head.filter(h => PET_FIELDS.includes(h)).map(h => [h, r[head.indexOf(h)]]));
+      if (!["1","2"].includes(String(p.Type).trim()) || String(p.Age).trim() === "" || !Number.isInteger(+p.Age) || +p.Age < 0 || +p.Age > 240) throw new Error("Invalid Type or Age in data row " + (i+1) + " (Type 1=dog, 2=cat; Age 0–240 months)");
+      if (p.Quantity && (!Number.isInteger(+p.Quantity) || +p.Quantity < 1 || +p.Quantity > 20)) throw new Error("Invalid Quantity in data row " + (i+1));
+      return p;
+    });
   }
   function scoreShelter(pets) {
     const c = readCosts(form);
@@ -353,22 +372,33 @@
       <div class="kpi"><div class="sub">Total fundraising need</div><div class="big">${rm(total)}</div></div>
       <div class="kpi"><div class="sub">Pets at high risk of a 100+ day stay</div><div class="big">${atRisk} / ${rows.length}</div></div>
       <div class="kpi"><div class="sub">Model-estimated savings (not causal)</div><div class="big">${rm(fixable)}</div></div>`;
-    const th = (k, t, cls = "") => `<th class="${cls}" data-sort="${k}">${t}${sortKey === k ? (sortDir < 0 ? " ↓" : " ↑") : ""}</th>`;
+    const th = (k, t, cls = "") => `<th scope="col" class="${cls}"${sortKey === k ? ' aria-sort="' + (sortDir < 0 ? "descending" : "ascending") + '"' : ""}><button type="button" class="sort-btn" data-sort="${k}">${t}${sortKey === k ? (sortDir < 0 ? " ↓" : " ↑") : ""}</button></th>`;
     $("#shelterTable").innerHTML = `<thead><tr><th>Pet</th>${th("pLong", "P(100+ days)", "num")}${th("days", "Exp. days", "num")}${th("goal", "Goal", "num")}${th("gain", "Best fix", "")}</tr></thead><tbody>` +
       rows.slice(0, 300).map((x) => { const p = x.r.pet, f = x.r.fixes[0];
-        return `<tr class="click" data-i="${x.i}"><td><b>${esc(String(p.Name || "").trim() || "(no name)")}</b><br><span class="sub">${+p.Type === 2 ? "Cat" : "Dog"} · ${esc(p.Age)} mo · ${esc(+p.Breed1 === 307 ? "Mixed" : breedName.get(+p.Breed1) || "")}</span></td>
+        return `<tr class="click" data-i="${x.i}"><td><button type="button" class="pet-open" aria-label="Open ${esc(String(p.Name || "").trim() || "(no name)")} in planner">${esc(String(p.Name || "").trim() || "(no name)")}</button><br><span class="sub">${+p.Type === 2 ? "Cat" : "Dog"} · ${esc(p.Age)} mo · ${esc(+p.Breed1 === 307 ? "Mixed" : breedName.get(+p.Breed1) || "")}</span></td>
         <td class="num">${Math.round(x.pLong * 100)}%</td><td class="num">${Math.round(x.days)}</td><td class="num">${rm(x.goal)}</td><td>${f ? esc(f.label) + ` <span class="sub">(−${Math.round(f.days)}d)</span>` : '<span class="sub">—</span>'}</td></tr>`; }).join("") + "</tbody>";
   }
   $("#shelterTable").addEventListener("click", (e) => {
-    const h = e.target.closest("[data-sort]"); if (h) { sortDir = sortKey === h.dataset.sort ? -sortDir : -1; sortKey = h.dataset.sort; return renderShelter(); }
-    const tr = e.target.closest("tr[data-i]"); if (tr) { loadPet(shelterRows.find((x) => x.i === +tr.dataset.i).r.pet); show("planner"); window.scrollTo(0, 0); }
+    const h = e.target.closest("[data-sort]"); if (h) { sortDir = sortKey === h.dataset.sort ? -sortDir : -1; sortKey = h.dataset.sort; renderShelter(); $("[data-sort=\""+sortKey+"\"]").focus(); return; }
+    const tr = e.target.closest("tr[data-i]"); if (tr) { loadPet(shelterRows.find((x) => x.i === +tr.dataset.i).r.pet); show("planner"); $("#tabbtn-planner").focus(); window.scrollTo(0, 0); }
   });
-  $("#demoShelter").onclick = async () => scoreShelter(await fetch("model/demo_shelter.json").then((r) => r.json()));
+  const shelterStatus = (msg, bad=false) => { $("#shelterStatus").textContent=msg; $("#shelterStatus").setAttribute("data-error",String(bad)); };
+  $("#demoShelter").onclick = async () => {
+    $("#demoShelter").disabled=true; shelterStatus("Loading demo shelter…");
+    try { const r=await fetch("model/demo_shelter.json"); if (!r.ok) throw Error("Demo data unavailable"); const pets=await r.json(); scoreShelter(pets); shelterStatus("Loaded "+pets.length+" demo pets. Showing up to 300; export includes all."); }
+    catch(e){shelterStatus("Could not load demo shelter. Try again when online.",true);}
+    finally {$("#demoShelter").disabled=false;}
+  };
+  $("#csvPick").onclick = () => $("#csvFile").click();
   $("#csvFile").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    if (f.size > 20e6) return alert("File too large (max 20 MB).");
-    try { const pets = parseCsv(await f.text()); if (!pets.length || !("Age" in pets[0]) || !("Type" in pets[0])) throw new Error("Missing Type/Age columns"); scoreShelter(pets); }
-    catch (err) { alert("Could not read CSV: " + err.message); }
+    try {
+      if (f.size > 20e6) throw Error("File too large (max 20 MB)");
+      shelterStatus("Reading CSV…");
+      const pets=parseCsv(await f.text()); scoreShelter(pets);
+      shelterStatus("Loaded "+pets.length+" pets. Showing up to 300; export includes all.");
+    } catch(err){shelterStatus("Could not read CSV: "+err.message+". Previous results retained.",true);}
+    finally {e.target.value="";}
   };
   $("#exportCsv").onclick = () => {
     const q = (v) => { let str = String(v ?? ""); if (/^[\s]*[=+@-]|^[\t\r\n]/.test(str)) str = "'" + str; return `"${str.replace(/"/g, '""')}"`; };
@@ -440,6 +470,6 @@
           : null;
         show("sponsor"); renderSponsor(s);
       }
-    } catch { /* bad link: stay on planner */ }
-  }
-})();
+    } catch { $("#appStatus").textContent="This sponsor link is invalid. Start a new forecast in the planner."; }
+  } else if(location.hash.startsWith("#s=")) $("#appStatus").textContent="This sponsor link is invalid or too long. Start a new forecast in the planner.";
+})().catch(err => { const el=document.getElementById("appStatus"); if(el){el.hidden=false;el.textContent="CareFund could not load its model. Check your connection and reload; no forecast or payment is available.";} console.error("CareFund initialization failed", err); });
