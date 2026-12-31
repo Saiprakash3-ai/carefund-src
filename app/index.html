@@ -28,7 +28,7 @@
   main { max-width:1120px; margin:0 auto; padding:20px 24px 60px; }
   section[hidden] { display:none; }
   .grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap:20px; }
-  @media (max-width:860px) { .grid { grid-template-columns:1fr; } }
+  @media (max-width:860px) { .grid { grid-template-columns:minmax(0,1fr); } }
   .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:18px; }
   .card h2 { margin:0 0 12px; font-size:17px; } .card h3 { margin:16px 0 8px; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
   form .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -91,7 +91,7 @@
     .kpis { grid-template-columns:1fr 1fr; } .kpi .big { font-size:21px; }
     .bars { grid-template-columns:96px 1fr 40px; }
   }
-  .card,.kpi,form .row>div { min-width:0; } .big,.note,.sub { overflow-wrap:anywhere; } .sort-btn,.pet-open { font:inherit; color:inherit; border:0; background:none; padding:6px; cursor:pointer; text-decoration:underline; } .sort-btn { font-weight:600; } .pet-open { font-weight:700; text-align:left; }
+  .card,.kpi,form .row>div { min-width:0; } #metrics { overflow-x:auto; max-width:100%; } #tab-about .card { overflow-wrap:anywhere; } input, select, textarea { min-width:0; max-width:100%; } .big,.note,.sub { overflow-wrap:anywhere; } .sort-btn,.pet-open { font:inherit; color:inherit; border:0; background:none; padding:6px; cursor:pointer; text-decoration:underline; } .sort-btn { font-weight:600; } .pet-open { font-weight:700; text-align:left; }
   #shelterStatus[data-error=true] { color:#8a2216; } #appStatus:empty,#shelterStatus:empty { display:none; }
   @media(max-width:480px){header,nav {padding-left:12px;padding-right:12px} main{padding-left:10px;padding-right:10px} .card{padding:12px} form .row {grid-template-columns:1fr} .tiers{grid-template-columns:1fr} .fix{flex-wrap:wrap} .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .kpi{padding:8px} .kpi .big{font-size:19px} .sponsor .hero{padding:14px} nav button{padding:10px 9px} #judging{overflow-x:auto} }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
