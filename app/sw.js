@@ -2,8 +2,8 @@
 // Pages, scripts and model.json are network-first, so updates show up immediately when online.
 // The photo network and ONNX Runtime files never change under the same URL, so they are cache-first:
 // the 44 MB download happens once per device.
-const CACHE = "carefund-v2";
-const SHELL = ["./", "index.html", "app.js", "model.js", "photo.js", "model/model.json", "model/labels.json", "manifest.webmanifest", "icon-192.png"];
+const CACHE = "carefund-v3";
+const SHELL = ["./", "index.html", "app.js", "impact.js", "model.js", "photo.js", "model/model.json", "model/labels.json", "manifest.webmanifest", "icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
