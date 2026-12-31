@@ -237,16 +237,40 @@
         </ul>
         <p class="note">Limits: predictions describe the past pattern on PetFinder.my (2018–19 data). Photo appeal is a noisy signal: it explains only part of the variation in page views. The class "not adopted after 100 days" is censored, so its day count is a stated assumption that you can edit.</p>
       </div>
+      <div class="card" id="impact">
+        <h2>Funding viability simulator</h2>
+        <p class="note">Illustrative expectations, not measured donations. Month 1: up to 900 unique donor visitors plus 100 rescuers = 1,000 active users. In later months assume distinct new cohorts; returning donors are additional to the acquisition cohort, so 1,000 is not the later total. Acquisition and repeat gifts are assumptions, not forecasts from PetFinder data. No recurring charge, data collection or real payment is initiated here.</p>
+        <form id="impactForm">
+          <label for="ivisitors">New unique donor visitors per month</label><input id="ivisitors" name="visitors" type="number" min="0" max="900" step="1" value="900">
+          <label for="iconversion">Assumed conversion (%)</label><input id="iconversion" name="conversion" type="number" min="0" max="100" step="0.1" value="2">
+          <label for="igift">One-time gift (RM)</label><input id="igift" name="gift" type="number" min="1" max="5000" value="63">
+          <label for="irepeat">Share of new donors choosing repeat support (%)</label><input id="irepeat" name="repeatShare" type="number" min="0" max="100" value="10">
+          <label for="irepeatgift">Voluntary monthly gift (RM)</label><input id="irepeatgift" name="repeatGift" type="number" min="1" max="5000" value="50">
+          <label for="iretention">Assumed month-to-month repeat rate (%)</label><input id="iretention" name="retention" type="number" min="0" max="100" value="90">
+          <label for="ifee">Fee per successful gift (RM)</label><select id="ifee" name="fee"><option value="1.25">Billplz Basic consumer FPX: RM 1.25</option><option value="1">ToyyibPay Standard consumer FPX: RM 1</option><option value="0">ToyyibPay Santai: RM 0, approved nonprofits only</option></select>
+          <label for="ihost">Monthly hosting assumption (RM; recheck at scale)</label><input id="ihost" name="hosting" type="number" min="0" max="100000" value="5">
+        </form>
+        <div class="kpis mt" aria-live="polite">
+          <div class="kpi"><div class="sub">Expected new donors, month 1</div><div class="big" id="impactDonors"></div></div>
+          <div class="kpi"><div class="sub">Gross gifts, month 1</div><div class="big" id="impactGross"></div></div>
+          <div class="kpi"><div class="sub">Net to shelter after fees, month 1</div><div class="big" id="impactNet"></div></div>
+          <div class="kpi"><div class="sub">Estimated fees, month 1</div><div class="big" id="impactFees"></div></div>
+          <div class="kpi"><div class="sub">Hosting (separate cost)</div><div class="big" id="impactCost"></div></div>
+          <div class="kpi"><div class="sub">Net shelter gifts, month 12</div><div class="big" id="impactMonth12"></div></div>
+          <div class="kpi"><div class="sub">Net shelter gifts, 12 months</div><div class="big" id="impactYear"></div></div>
+        </div>
+        <p class="note">Local examples: <a href="https://www.secondchance.com.my/contribute/" target="_blank" rel="noopener">Second Chance</a> offers RM 50 monthly sponsorship; <a href="https://spcaselangor.give.asia/givepaws" target="_blank" rel="noopener">GivePaws</a> uses case review, updates and direct vendor payment. These are examples, not partners. Fee assumptions: <a href="https://main.billplz.com/pricing" target="_blank" rel="noopener">Billplz</a> and <a href="https://www.toyyibpay.com/pricing-plans/" target="_blank" rel="noopener">ToyyibPay</a>. The provider must confirm eligibility, recipient and terms. <a href="https://2025.mrbenchmarks.com/website-performance.html" target="_blank" rel="noopener">M+R benchmarks</a> cover other nonprofits, not Malaysian CareFund traffic. No actual conversion or retention has been established.</p>
+      </div>
       <div class="card" id="judging">
         <h2>Kaggle judging: rubric and our evidence</h2>
         <p class="note">CareFund is an entry in the PetFinder.my AI Fur Good hackathon on Kaggle. Judges score it after the deadline (1 March 2027), so there is no official score yet. This table shows the published criteria, our own estimate of each grade on the official 0–4 scale (points = grade ÷ 4 × weight) and what CareFund offers for each.</p>
         <table>
           <tr><th>Criterion</th><th class="num">Weight</th><th class="num">Our estimate</th><th>Evidence</th></tr>
           <tr><td><b>Data science</b></td><td class="num">30%</td><td class="num">3–4 → 22.5–30</td><td>Cross-validation grouped by rescuer (QWK <span data-m="main">–</span> vs <span data-m="lr">–</span> for logistic regression; <span data-m="ug">–</span> if listings leak across folds). Out-of-fold stacked text, breed and photo scores. Rescuer-level bootstrap CIs on every gain, an 80% wait range with checked 80.2% held-out coverage, calibration by species, age and photo count, SHAP drivers, ablations, error analysis and the experiments that didn't help, all in a <a href="https://www.kaggle.com/code/saiprakashnayak/carefund-length-of-stay-and-photo-appeal-models" target="_blank" rel="noopener">public Kaggle notebook</a>.</td></tr>
-          <tr><td><b>Impact</b></td><td class="num">30%</td><td class="num">2–3 → 15–22.5</td><td>Turns each pet's predicted wait into a specific fundraising goal donors can believe. Ranks a shelter's pets by need and risk. Sponsor pages pay the rescuer directly through a known provider only, can link the pet's PetFinder.my listing so donors can check it, and say where surplus money goes. Funds math uses M+R 2025 conversion benchmarks with a 1–8% range, and a pilot A/B test is sized (about 3,800 visitors per arm). Donors can add an optional RM 1 tip for PetFinder.my.</td></tr>
+          <tr><td><b>Impact</b></td><td class="num">30%</td><td class="num">2–3 → 15–22.5</td><td>Turns each pet's predicted wait into a specific fundraising goal donors can believe. Ranks a shelter's pets by need and risk. Sponsor pages pay the rescuer directly through a known provider only, can link the pet's PetFinder.my listing so donors can check it, and say where surplus money goes. The viability simulator separates first-month unique visitors, repeat-giving cohorts, provider fees and hosting. Malaysian sponsorship examples support testing the idea. A pilot A/B test is sized (about 3,800 visitors per arm); no measured conversion or confirmed recurring payments. A platform tip is simulated only.</td></tr>
           <tr><td><b>Functionality and UX</b></td><td class="num">20%</td><td class="num">3–4 → 15–20</td><td>No sign-up. Photos are analysed on your device, the forecast still works without a photo, and the photo picker suggests the best cover. On phones a summary bar keeps the forecast one tap away; the 44 MB photo model shows download progress. Installable and works offline after the first visit. Every field is labelled for screen readers, tabs work with arrow keys, focus is always visible and text meets WCAG AA contrast. Sponsor pages share to WhatsApp, Facebook, Telegram or email with a link preview.</td></tr>
-          <tr><td><b>Operating cost</b></td><td class="num">10%</td><td class="num">4 → 10</td><td>A static site with all inference in the browser: about RM 0–5 a month per 1,000 active users. In the Writeup's illustrative scenario, that compares with about RM 6,300 a month raised.</td></tr>
-          <tr><td><b>Writeup and video</b></td><td class="num">10%</td><td class="num">3–4 → 7.5–10</td><td><a href="https://www.kaggle.com/competitions/petfinder-ai-fur-good/writeups/carefund-fundraising-goals-priced-by-how-long-eac" target="_blank" rel="noopener">Kaggle Writeup</a> (under 1,500 words) and a <a href="https://youtu.be/-PWkTik2AA0" target="_blank" rel="noopener">2:18 demo video</a>.</td></tr>
+          <tr><td><b>Operating cost</b></td><td class="num">10%</td><td class="num">4 → 10</td><td>A static site with all inference in the browser: about RM 0–5 a month per 1,000 active users. See the funding viability simulator for consistent unique-visitor assumptions; RM 6,300 requires 5,000 reachable people at 2% conversion and RM 63 per gift, not 1,000 active users.</td></tr>
+          <tr><td><b>Writeup and video</b></td><td class="num">10%</td><td class="num">3–4 → 7.5–10</td><td><a href="https://www.kaggle.com/competitions/petfinder-ai-fur-good/writeups/carefund-fundraising-goals-priced-by-how-long-eac" target="_blank" rel="noopener">Kaggle Writeup</a> (under 1,500 words) and a <a href="https://youtu.be/U6M2T-Vz_us" target="_blank" rel="noopener">2:51 demo video</a>.</td></tr>
           <tr><td><b>Total</b></td><td class="num">100%</td><td class="num"><b>70–92.5</b> (most likely ~80)</td><td>Our own estimate, not the judges'. The weakest point is evidence of real-world impact: no shelter has piloted CareFund yet.</td></tr>
         </table>
       </div>
@@ -271,5 +295,6 @@
 <script src="model.js"></script>
 <script src="photo.js"></script>
 <script src="app.js"></script>
+<script src="impact.js"></script>
 </body>
 </html>
